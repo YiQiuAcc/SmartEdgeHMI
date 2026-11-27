@@ -283,6 +283,35 @@ LTTB 组的 job 行为 `DefaultJob : .NET 8.0.34 (8.0.34, 8.0.3426.52217), X64 R
 dotnet run -c Release --project SmartEdgeHMI.Benchmarks -- --filter "*SqliteInsertBenchmarks*"
 ```
 
+## 10. 30 天满负荷趋势查询（2026-11-27 实测）
+
+> 口径：单设备 1 Hz × 30 天 = 2,592,000 行合成库；直接调用 `SqliteTelemetryRepository.GetTelemetryHistoryAsync(from, to, 1000)`（含 SQL 分桶、Dapper 映射与 LTTB）。本测补 V121-12 的"30 天满负荷查询"空缺；UI 帧率与真实串口吞吐仍未测量。
+
+| 项 | 值 |
+| --- | --- |
+| 数据规模 | 2,592,000 行（2026-10-28 ~ 2026-11-26，1 Hz，单设备） |
+| 库文件 | 370,409,472 B（约 353 MiB），checkpoint 后 WAL 0 B |
+| 索引 | 与生产一致：PK + Timestamp + DeviceId + (DeviceId, Timestamp) |
+| 查询区间 / 点数 | 30 天 / targetPoints = 1000 |
+| 运行方式 | 本机 Release 探针（.NET 8）三次调用；另用 Python sqlite3 只跑同一 SQL 作对照 |
+
+| 路径 | 第 1 次 | 第 2 次 | 第 3 次 | 返回 | 托管分配 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| C# 仓储（含 Dapper + LTTB） | 15,851 ms | 16,482 ms | 15,599 ms | 1000 点 | 767.8 ~ 1,033.0 KB |
+| Python sqlite3（仅 SQL） | 15,098 ms | 16,982 ms | 18,364 ms | 2000 行 | 未测 |
+
+探针与 30 天合成库为临时产物，未入库；合成库按生产 schema 与索引生成，查询走真实仓储方法。
+
+`EXPLAIN QUERY PLAN`：命中 `idx_telemetry_timestamp`，但窗口函数仍需 `USE TEMP B-TREE FOR ORDER BY`。
+
+结论：30 天 / 1 Hz 满负荷的趋势查询约 **16 s**，不可作为交互式操作。与 §8.3 的 20 万行约 444 ms 相比，数据量 ×13 后耗时约 ×36（超线性，成本集中在 SQLite 对全范围建桶与排序），C# 映射与 LTTB 的分配仅约 0.8–1.0 MB。容量建议：
+
+- 默认趋势区间应限制在数天量级；30 天回看需异步加载并提示耗时。
+- 若 30 天回看是常态需求，应做预聚合 / 按小时或天粒度落库，而不是继续优化当前 SQL。
+- 本数字仅代表本机合成库，不替代真实长期运行与 UI 渲染测量。
+
+未测量：UI 渲染帧率、真实串口吞吐、多设备并发、机械硬盘 / 网络盘上的表现。
+
 产物（`BenchmarkDotNet.Artifacts/` 已被 `.gitignore` 忽略，本地留存；关键表格已复制进本文）：
 
 | 产物 | 路径 |

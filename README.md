@@ -289,6 +289,7 @@ Node.js 双模模拟器，无需硬件即可验证全链路功能：
 | ----------- | --------------------- | ------------------------------------- |
 | JSON 模式   | `pnpm run sim:json`   | 主动上报 JSON-Lines 数据，1 次/秒     |
 | Modbus 模式 | `pnpm run sim:modbus` | 一问一答 Modbus RTU，模拟真实设备应答 |
+| 链路噪声    | `pnpm run sim:noise`  | Modbus 模式 + 周期注入坏 CRC / 截断 / 长帧 |
 
 **故障注入（报警链路 E2E）**：附加 `--fault-window <开始秒> <持续秒>` 与可选 `--fault-code <错误码>`（默认 302）后，模拟器按时间确定地进入/退出故障态——窗口期内 JSON 报文强制 `"status": 4` 并附加 `err_code`，Modbus 寄存器 2/3 同步返回故障值，进入/退出各打印一行 `[FAULT]` 日志，用于上位机报警触发/确认链路的端到端验证：
 
@@ -297,6 +298,8 @@ pnpm run sim:fault    # 等价于 node virtual-device.js json COM2 115200 --faul
 ```
 
 不传 `--fault-window` 时行为与原来完全一致。
+
+**链路噪声注入（容错验证）**：`--noise` 在 Modbus 模式下每 1.2 s 注入一个非法帧（截断、坏 CRC、错误从站、未知功能码或长帧），用于验证解析器重新对齐与"无脏数据"；2026-11-27 虚拟串口验证结果见 [记录](docs/archive/link-noise-validation-2026-11-27.md)。
 
 ---
 
@@ -367,6 +370,8 @@ pnpm install
 pnpm run sim:json     # JSON 模式（主动上报，1s/次）
 # 或
 pnpm run sim:modbus   # Modbus 模式（一问一答）
+# 或
+pnpm run sim:noise    # Modbus + 链路噪声注入（容错验证）
 
 # 3. 启动 WPF 上位机（终端 2）
 dotnet run --project SmartEdgeHMI/SmartEdgeHMI.csproj

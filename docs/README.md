@@ -12,6 +12,7 @@
 ## 工程标准
 
 - [注释规范](comment-guidelines.md) — 注释类型、XML 文档门槛、六类契约、格式与禁止事项
+- [可诊断性需求清单](diagnostics-requirements.md) — 帧/串口/写库/UI 信号与验收口径（待单独立项）
 
 ## 验证
 
@@ -30,3 +31,4 @@
 - [2026-11-22 真机验收记录（已归档）](archive/hardware-validation-2026-11-22.md)
 - [v1.1.0 追溯报告（已归档）](archive/traceability-v1.1.0.md)
 - [v1.2.0 发布前历史走查（已归档）](archive/release-walkthrough-2026-11.md)
+- [2026-11-27 虚拟链路错误注入验证（已归档）](archive/link-noise-validation-2026-11-27.md)

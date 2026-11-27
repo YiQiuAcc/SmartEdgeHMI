@@ -4,12 +4,14 @@
  * 启动方式:
  *   pnpm run sim:json    JSON 主动上报模式, 1 秒一帧
  *   pnpm run sim:modbus  Modbus RTU 从站模式, 由上位机轮询驱动
+ *   pnpm run sim:noise   Modbus 模式并周期注入坏 CRC / 截断 / 长帧, 用于链路容错验证
  *   pnpm run sim:fault   JSON 模式叠加定时故障窗口, 用于报警链路端到端验证
  *
  * 与上位机的契约: 寄存器映射与错误码含义必须和 Firmware/src/main.cpp 保持一致,
  * 改动任一侧都要同步 SmartEdgeHMI 的 Common/AppConstants.cs 与 Enums.cs
  */
 
+import { randomBytes } from "node:crypto";
 import { SerialPort } from "serialport";
 import { ReadlineParser } from "@serialport/parser-readline";
 
@@ -76,12 +78,13 @@ const mode = (process.argv[2] || "json").toLowerCase();
 const portName = process.argv[3] || "COM2";
 const baudRate = parseInt(process.argv[4] || "115200", 10);
 
-// 故障注入参数: [--fault-window <开始秒> <持续秒>] [--fault-code <错误码>]
+// 故障注入参数: [--fault-window <开始秒> <持续秒>] [--fault-code <错误码>] [--noise]
 const FAULT_USAGE =
-  "用法: node virtual-device.js <mode> <port> <baud> [--fault-window <开始秒> <持续秒>] [--fault-code <错误码>]";
+  "用法: node virtual-device.js <mode> <port> <baud> [--fault-window <开始秒> <持续秒>] [--fault-code <错误码>] [--noise]";
 
 let faultWindowSec = null; // { startSec, durationSec }
 let faultCode = 302; // ErrorCode.ThresholdExceeded
+let noiseEnabled = false; // Modbus 模式下的链路错误注入
 
 const flagArgs = process.argv.slice(5);
 for (let i = 0; i < flagArgs.length; i++) {
@@ -114,6 +117,8 @@ for (let i = 0; i < flagArgs.length; i++) {
     }
     faultCode = code;
     i += 1;
+  } else if (flagArgs[i] === "--noise") {
+    noiseEnabled = true;
   } else {
     // 未知参数不静默忽略
     console.log(FAULT_USAGE);
@@ -240,6 +245,33 @@ function setupModbusProtocol(port) {
       }
     }
   });
+
+  if (noiseEnabled) {
+    // 链路错误注入: 全部为非法帧, 覆盖截断、坏 CRC、错误从站、未知功能码与长帧;
+    // 长帧的功能码固定为 0x2B, 避免随机长度让解析器长时间等待补帧
+    const noiseFrames = [
+      () => Buffer.from([0x01, 0x03, 0x0a, 0x00, 0x00]),
+      () => Buffer.from([0x01, 0x03, 0x02, 0x00, 0x00, 0x00, 0x00]),
+      () => Buffer.from([0x02, 0x03, 0x02, 0x00, 0x01, 0x00, 0x00]),
+      () => Buffer.from([0x01, 0x07, 0x00, 0x00]),
+      () => {
+        const frame = randomBytes(16);
+        frame[0] = 0x01;
+        frame[1] = 0x2b;
+        return frame;
+      },
+    ];
+    let noiseCount = 0;
+    setInterval(() => {
+      if (!port.isOpen) return;
+      const frame = noiseFrames[Math.floor(Math.random() * noiseFrames.length)]();
+      port.write(frame);
+      noiseCount += 1;
+      console.log(
+        `[NOISE] 注入异常帧 #${noiseCount}: ${frame.toString("hex").toUpperCase()}`,
+      );
+    }, 1200);
+  }
 }
 
 function handleModbusRequest(port, frame) {
