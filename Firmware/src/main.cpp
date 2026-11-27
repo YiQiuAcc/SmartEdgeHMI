@@ -161,12 +161,13 @@ void handleRootPage()
 /*
  * Modbus RTU 从站处理: 请求已按 T3.5 断帧收集在 rxBuffer 中
  *
- * 保持寄存器映射(上位机按 FC03 读 0~3, 额外可读 4):
+ * 保持寄存器映射(上位机按 FC03 读 0~4, 额外可读 5):
  *   0  温度 × 10, int16 大端, 即 253 表示 25.3 °C
  *   1  湿度 × 10, int16 大端
  *   2  设备状态, 1 正常 / 4 报警
  *   3  错误码, 报警时为 302(ThresholdExceeded), 否则 0
  *   4  LED 状态, 0 熄灭 / 1 点亮
+ *   5  报警阈值 × 10, 只读回读 (写入仍走 FC06 地址 2)
  * FC06 写寄存器: 1 = 复位(写 1), 2 = 阈值(值/10 °C), 4 = 直接控制 LED
  */
 void processModbusFrame()
@@ -187,8 +188,8 @@ void processModbusFrame()
     uint16_t startAddress = (rxBuffer[2] << 8) | rxBuffer[3];
     uint16_t registerCount = (rxBuffer[4] << 8) | rxBuffer[5];
 
-    // 只暴露 5 个寄存器(地址 0~4), 越界请求直接丢弃而不是返回异常码
-    if ((startAddress + registerCount) > 5)
+    // 只暴露 6 个寄存器(地址 0~5), 越界请求直接丢弃
+    if ((startAddress + registerCount) > 6)
       return;
 
     uint8_t byteCount = registerCount * 2;
@@ -214,6 +215,8 @@ void processModbusFrame()
         val = (state_status == 4) ? 302 : 0;
       else if (addr == 4)
         val = state_led; // 支持上位机读取当前 LED 动作状态
+      else if (addr == 5)
+        val = (uint16_t)round(state_threshold * 10.0); // 阈值只读回读, 写入走 FC06 地址 2
 
       response[3 + (i * 2)] = (val >> 8) & 0xFF;
       response[4 + (i * 2)] = val & 0xFF;

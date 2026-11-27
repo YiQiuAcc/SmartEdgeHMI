@@ -7,7 +7,7 @@ using SmartEdgeHMI.Models.Messages;
 
 namespace SmartEdgeHMI.Core.Domain.MachineState;
 
-/// <summary>设备运行时状态容器: 聚合最新遥测、连接状态与活跃报警, 作为 UI 的数据绑定源</summary>
+/// <summary>设备运行时状态容器: 聚合最新遥测、LED 状态、连接状态与活跃报警, 作为 UI 的数据绑定源</summary>
 /// <remarks>
 /// 写入方为串口读循环所在的后台线程, 读取方为 UI 线程。
 /// <see cref="PropertyChanged"/> 在写入线程上同步触发(不经 Dispatcher), 因此这里只承载标量属性;
@@ -29,6 +29,8 @@ public class DeviceStateContainer : IDeviceStateContainer
     public DeviceStatus LatestDeviceStatus { get; private set; } = DeviceStatus.Online;
     public ErrorCode LatestErrorCode { get; private set; }
     public DataQuality LatestQuality { get; private set; } = DataQuality.Good;
+    public bool? LatestLedOn { get; private set; }
+    public Temperature? LatestDeviceThreshold { get; private set; }
     public DateTime LatestTimestamp { get; private set; } = DateTime.Now;
     public string LatestPortName { get; private set; } = string.Empty;
 
@@ -77,6 +79,18 @@ public class DeviceStateContainer : IDeviceStateContainer
         Notify(nameof(LatestQuality));
         Notify(nameof(LatestTimestamp));
         Notify(nameof(LatestPortName));
+    }
+
+    public void UpdateLedState(bool on)
+    {
+        LatestLedOn = on;
+        Notify(nameof(LatestLedOn));
+    }
+
+    public void UpdateDeviceThreshold(Temperature threshold)
+    {
+        LatestDeviceThreshold = threshold;
+        Notify(nameof(LatestDeviceThreshold));
     }
 
     public void UpdateConnectionState(string portName, ConnectionState state)

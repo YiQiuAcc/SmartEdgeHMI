@@ -112,6 +112,31 @@ public class JsonProtocolServiceTests
         Assert.Equal(command.Action, deserialized.Action);
     }
 
+    /// <summary>JSON 遥测中的 led 字段回读为 LED 状态, 缺省时保持未知</summary>
+    [Fact]
+    public void ProcessLine_LedField_ShouldUpdateLedState()
+    {
+        const string json = """{"deviceId":"Sensor_01","temperature":25.5,"humidity":60.0,"status":1,"led":1}""";
+        var state = new FakeDeviceStateContainer();
+        var parser = new JsonProtocolParser(state);
+
+        _processLineMethod.Invoke(parser, ["COM1", CreateSequence(json)]);
+
+        Assert.True(state.LatestLedOn);
+    }
+
+    [Fact]
+    public void ProcessLine_WithoutLedField_ShouldLeaveLedStateUnknown()
+    {
+        const string json = """{"deviceId":"Sensor_01","temperature":25.5,"humidity":60.0,"status":1}""";
+        var state = new FakeDeviceStateContainer();
+        var parser = new JsonProtocolParser(state);
+
+        _processLineMethod.Invoke(parser, ["COM1", CreateSequence(json)]);
+
+        Assert.Null(state.LatestLedOn);
+    }
+
     private static ReadOnlySequence<byte> CreateSequence(string text)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(text);
@@ -133,6 +158,8 @@ public class JsonProtocolServiceTests
         public DeviceStatus LatestDeviceStatus => default;
         public ErrorCode LatestErrorCode => default;
         public DataQuality LatestQuality => default;
+        public bool? LatestLedOn { get; private set; }
+        public SmartEdgeHMI.Core.Domain.ValueObjects.Temperature? LatestDeviceThreshold => null;
         public DateTime LatestTimestamp => default;
         public string LatestPortName => "";
 
@@ -147,6 +174,11 @@ public class JsonProtocolServiceTests
             DeviceStatus status, ErrorCode error, DataQuality quality)
         { }
         public void UpdateConnectionState(string portName, SmartEdgeHMI.Models.Messages.ConnectionState state)
+        { }
+
+        public void UpdateLedState(bool on) => LatestLedOn = on;
+
+        public void UpdateDeviceThreshold(SmartEdgeHMI.Core.Domain.ValueObjects.Temperature threshold)
         { }
 
         public void UpdateActiveAlarms(IReadOnlyDictionary<string, ErrorCode> alarms)

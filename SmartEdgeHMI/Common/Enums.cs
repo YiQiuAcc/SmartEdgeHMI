@@ -44,7 +44,8 @@ public enum DeviceAction : byte
     Stop = 2,
     Reset = 3,
     Configure = 4,
-    TriggerSample = 5
+    TriggerSample = 5,
+    SetLed = 6
 }
 
 /// <summary>当前生效的解析协议; 一处切换即决定串口数据交给哪个解析器</summary>

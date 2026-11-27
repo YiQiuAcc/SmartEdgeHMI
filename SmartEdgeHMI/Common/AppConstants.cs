@@ -24,12 +24,12 @@ public static class AppConstants
     /// <summary>FC03 轮询起始寄存器地址</summary>
     /// <remarks>
     /// 寄存器映射由固件定义: 0 温度(x10), 1 湿度(x10), 2 设备状态, 3 错误码, 4 LED 状态。
-    /// 本机只轮询 0~3, 读 4 个寄存器即覆盖遥测与故障码。
+    /// 本机轮询 0~4, 读 5 个寄存器即覆盖遥测、故障码与 LED 回读; 旧固件同样允许读 0~4。
     /// </remarks>
     public const ushort ModbusPollStartAddress = 0;
 
     /// <summary>FC03 单次轮询的寄存器数量</summary>
-    public const ushort ModbusPollRegisterCount = 4;
+    public const ushort ModbusPollRegisterCount = 5;
 
     /// <summary>默认设备标识, 单设备部署下作为所有落库记录与命令的 DeviceId</summary>
     public const string DefaultDeviceName = "Sensor_01";

@@ -38,6 +38,12 @@ public partial class MonitorViewModel : ViewModelBase,
 
     public double CurrentTemperature => _deviceState.LatestTemperature.Celsius;
 
+    /// <summary>设备回读的板载 LED 状态; null 表示设备尚未提供回读值</summary>
+    public bool? IsLedOn => _deviceState.LatestLedOn;
+
+    /// <summary>设备侧回读的报警阈值; null 表示设备不支持回读或尚未读到</summary>
+    public double? DeviceThresholdCelsius => _deviceState.LatestDeviceThreshold?.Celsius;
+
     [ObservableProperty]
     private double _alarmThreshold = 50.0;
 
@@ -80,10 +86,18 @@ public partial class MonitorViewModel : ViewModelBase,
 
     private void OnDeviceStatePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(IDeviceStateContainer.LatestTemperature))
+        switch (e.PropertyName)
         {
-            OnPropertyChanged(nameof(CurrentTemperature));
-            _ = OnNewTelemetryAsync();
+            case nameof(IDeviceStateContainer.LatestTemperature):
+                OnPropertyChanged(nameof(CurrentTemperature));
+                _ = OnNewTelemetryAsync();
+                break;
+            case nameof(IDeviceStateContainer.LatestLedOn):
+                OnPropertyChanged(nameof(IsLedOn));
+                break;
+            case nameof(IDeviceStateContainer.LatestDeviceThreshold):
+                OnPropertyChanged(nameof(DeviceThresholdCelsius));
+                break;
         }
     }
 
@@ -246,5 +260,13 @@ public partial class MonitorViewModel : ViewModelBase,
     private async Task ResetDeviceAsync()
     {
         await _coordinator.ResetDeviceAsync();
+    }
+
+    [RelayCommand]
+    private async Task ToggleLedAsync()
+    {
+        // 未知状态按熄灭处理, 首次点击即点亮
+        bool target = !(_deviceState.LatestLedOn ?? false);
+        await _coordinator.SetLedAsync(target);
     }
 }

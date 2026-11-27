@@ -9,7 +9,7 @@
     x:Name="RootWindow"
     Title="SmartEdgeHMI"
     Width="900"
-    Height="600"
+    Height="640"
     d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
     mc:Ignorable="d">
 
@@ -17,7 +17,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="200" />
+            <RowDefinition Height="240" />
         </Grid.RowDefinitions>
 
         <!--  连接控制区域  -->
@@ -26,7 +26,7 @@
         <!--  图表区域  -->
         <controls:ChartView Grid.Row="1" DataContext="{Binding Chart}" />
 
-        <!--  底部面板: 监控 + 报警/日志  -->
+        <!--  底部面板: 监控与报警/日志  -->
         <Grid Grid.Row="2" Margin="0,10,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="250" />

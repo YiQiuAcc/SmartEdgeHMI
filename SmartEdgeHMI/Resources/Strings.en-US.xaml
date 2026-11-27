@@ -36,6 +36,12 @@
     <!--  Threshold  -->
     <system:String x:Key="Str_Threshold">Temperature Alarm Threshold</system:String>
     <system:String x:Key="Str_SetValue">Set:</system:String>
+    <system:String x:Key="Str_DeviceThreshold">Device threshold:</system:String>
     <system:String x:Key="Str_CurrentValue">Current:</system:String>
     <system:String x:Key="Str_ResetDevice">⚠️ Emergency Reset</system:String>
+    <system:String x:Key="Str_LedState">Onboard LED:</system:String>
+    <system:String x:Key="Str_LedOn">On</system:String>
+    <system:String x:Key="Str_LedOff">Off</system:String>
+    <system:String x:Key="Str_LedUnknown">Unknown</system:String>
+    <system:String x:Key="Str_ToggleLed">Toggle LED</system:String>
 </ResourceDictionary>

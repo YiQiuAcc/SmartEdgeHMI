@@ -10,7 +10,7 @@ using SmartEdgeHMI.Protocols.Transports;
 
 namespace SmartEdgeHMI.Protocols;
 
-/// <summary>设备通信协调器: 下发控制指令(阈值/复位), 并把传输层的连接状态路由给各协议解析器</summary>
+/// <summary>设备通信协调器: 下发控制指令(阈值/复位/LED), 并把传输层的连接状态路由给各协议解析器</summary>
 /// <remarks>
 /// 状态路由在传输层的事件线程上同步执行, 因此 <see cref="OnStateChanged"/> 链路内不得做阻塞操作。
 /// 两种协议共用同一套对外方法, 具体报文格式由当前 <see cref="CommunicationProtocol"/> 决定。
@@ -121,6 +121,42 @@ public class DeviceCommunicationCoordinator : IDeviceCommunicationCoordinator
                     await modbus.WriteSingleRegisterAsync(port,
                         _protocolConfig.SlaveAddress, ModbusProtocolParser.RegisterReset, 1);
                     Log.Information("[Modbus] 复位指令已发送至 {Port}", port);
+                    break;
+                }
+        }
+    }
+
+    /// <summary>控制界面当前选中设备的板载 LED</summary>
+    /// <remarks>与复位一致, 只作用于选中的端口; 状态回读由协议轮询或上报完成</remarks>
+    public async Task SetLedAsync(bool on)
+    {
+        string? port = _protocolConfig.SelectedPort;
+        if (string.IsNullOrEmpty(port)) return;
+
+        var protocol = _protocolConfig.SelectedProtocol;
+        switch (protocol)
+        {
+            case CommunicationProtocol.JSON:
+                {
+                    var command = new CommandPayload(
+                        CommandId: Guid.NewGuid(),
+                        DeviceId: AppConstants.DefaultDeviceName,
+                        Action: DeviceAction.SetLed,
+                        TimestampUnix: DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                        Parameters: on ? 1 : 0
+                    );
+                    await _transport.WriteStringAsync(port, JsonSerializer.Serialize(command));
+                    Log.Information("[JSON] LED {State} 指令已发送至 {Port}", on ? "点亮" : "熄灭", port);
+                    break;
+                }
+            case CommunicationProtocol.Modbus:
+                {
+                    var modbus = (ModbusProtocolParser)
+                        _serviceProvider.GetRequiredKeyedService<IProtocolParser>("Modbus");
+                    await modbus.WriteSingleRegisterAsync(port,
+                        _protocolConfig.SlaveAddress, ModbusProtocolParser.RegisterLed, (ushort)(on ? 1 : 0));
+                    Log.Information("[Modbus] LED {State} 指令已发送至 {Port} (地址 0x{Addr:X4} ← {Raw})",
+                        on ? "点亮" : "熄灭", port, ModbusProtocolParser.RegisterLed, on ? 1 : 0);
                     break;
                 }
         }

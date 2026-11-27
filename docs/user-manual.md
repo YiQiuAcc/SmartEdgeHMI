@@ -34,8 +34,10 @@ Windows 工业边缘上位机：串口采集 + 实时曲线 + ISA-18.2 报警 + 
 - 左下监控面板标题「温度报警阈值设置」：「设置值:」是滑块值，「当前值:」是最新温度（保留 1 位小数）。
 - 阈值滑块范围 0–100、步进 1；写入 `settings.json` 的值允许 -40~125（启动校验范围）。
 - 生效方式：滑动停止 3 秒后防抖保存进 `settings.json` 并下发到设备；每次串口连接成功后会自动再下发一次当前阈值。JSON 模式下发 Configure 命令，Modbus 模式写保持寄存器（值 = 阈值×10）。
+- 「设备阈值:」显示设备侧回读的实际阈值（Modbus FC03 地址 5，每 5 次轮询读取一次；JSON 模式无此字段）；旧固件不支持时显示 `--`，不影响遥测与报警。
 - 报警判定在设备侧：设备上报错误码（如 302=阈值超限）才触发上位机报警，上位机不用阈值做本地比较；数据质量为 Bad 的帧不参与报警判定。
 - 「⚠️ 设备紧急复位 (Reset)」按钮下发复位指令（JSON Action=Reset；Modbus FC06 写复位寄存器）。复位指令在模拟器上已实测执行；真实硬件行为未验收（§9）。
+- 「板载 LED」行显示设备回读状态（点亮/熄灭/未知）；「切换 LED」按钮下发开关指令（JSON Action=SetLed；Modbus FC06 写地址 4）。状态以设备回读为准：Modbus 轮询读取地址 0–4，JSON 遥测带 `led` 字段。模拟器端到端已实测，物理 LED 待真机验收（§9）。
 
 ## 5. 报警处理
 
@@ -163,3 +165,5 @@ pwsh ./tools/restore-data.ps1 -BackupDir <某次备份目录> -AppDir <目标发
 | 42 | 硬件验收六项已执行（两轮全过）/ 干净机已验证；未覆盖边界见 release-notes §5 | release-notes §5；docs/archive/hardware-validation-2026-11-22.md |
 | 43 | 低完整性目录导致 `%LOCALAPPDATA%` 写失败（非产品缺陷，非安全软件拦截）/ 保存失败日志与影响 | archive/release-walkthrough-2026-11.md；release-notes §5.4；SettingsService.cs:53,64；ConnectionViewModel.cs:165；MonitorViewModel.cs:219 |
 | 44 | WAL 约 4.13 MB 自限 | data-retention.md §4；archive/release-walkthrough-2026-11.md D |
+| 45 | LED 开关与状态回读 | ViewModels/MonitorViewModel.cs:42,266-271；Protocols/DeviceCommunicationCoordinator.cs:131-161；Protocols/Parsers/Modbus/ModbusProtocolParser.cs:41,423；Simulator/virtual-device.js:209-211,277,320-321 |
+| 46 | 设备阈值回读（FC03 地址 5）/ 旧固件显示 `--` | Firmware/src/main.cpp:164,192,218；Protocols/Parsers/Modbus/ModbusProtocolParser.cs:44,235-245,405-409；ViewModels/MonitorViewModel.cs:45,98-99；Views/Controls/MonitorPanelView.xaml:26-32 |

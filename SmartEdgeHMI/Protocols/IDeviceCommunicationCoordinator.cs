@@ -10,4 +10,8 @@ public interface IDeviceCommunicationCoordinator
 
     /// <summary>复位界面当前选中的设备</summary>
     Task ResetDeviceAsync();
+
+    /// <summary>控制界面当前选中设备的板载 LED</summary>
+    /// <param name="on">true 点亮, false 熄灭</param>
+    Task SetLedAsync(bool on);
 }

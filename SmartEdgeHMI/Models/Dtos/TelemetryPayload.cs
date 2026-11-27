@@ -32,4 +32,8 @@ public class TelemetryPayload
     /// <summary>数据质量标记; Bad 的载荷不参与报警判定</summary>
     [JsonPropertyName("quality")]
     public DataQuality QualityCode { get; init; } = DataQuality.Good;
+
+    /// <summary>板载 LED 状态回读; JSON 中为 0/1, 旧设备缺省时保持 null</summary>
+    [JsonPropertyName("led")]
+    public int? Led { get; init; }
 }

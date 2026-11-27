@@ -5,7 +5,7 @@ using SmartEdgeHMI.Models.Messages;
 
 namespace SmartEdgeHMI.Core.Domain.MachineState;
 
-/// <summary>设备运行时状态容器: 聚合最新遥测、连接状态与活跃报警, 作为 UI 的数据绑定源</summary>
+/// <summary>设备运行时状态容器: 聚合最新遥测、LED 状态、连接状态与活跃报警, 作为 UI 的数据绑定源</summary>
 /// <remarks>
 /// 写入来自串口读循环的后台线程, 读取在 UI 线程; 实现须保证二者并发安全。
 /// <see cref="INotifyPropertyChanged.PropertyChanged"/> 在写入线程上触发, 集合数据以副本形式拉取。
@@ -21,6 +21,12 @@ public interface IDeviceStateContainer : INotifyPropertyChanged
     ErrorCode LatestErrorCode { get; }
 
     DataQuality LatestQuality { get; }
+
+    /// <summary>最近一次读回的板载 LED 状态; null 表示设备尚未提供回读值</summary>
+    bool? LatestLedOn { get; }
+
+    /// <summary>设备侧回读的报警阈值; null 表示设备不支持回读或尚未读到</summary>
+    Temperature? LatestDeviceThreshold { get; }
 
     DateTime LatestTimestamp { get; }
 
@@ -43,6 +49,13 @@ public interface IDeviceStateContainer : INotifyPropertyChanged
     /// <remarks>可在任意线程调用; 多端口并发上报时 Latest* 为最后写入者胜出</remarks>
     void UpdateTelemetry(string portName, Temperature temperature, Humidity humidity,
         DeviceStatus status, ErrorCode error, DataQuality quality);
+
+    /// <summary>更新板载 LED 状态; 由协议解析器在设备回读后调用</summary>
+    /// <remarks>可在任意线程调用; 多端口并发回读时 LatestLedOn 为最后写入者胜出</remarks>
+    void UpdateLedState(bool on);
+
+    /// <summary>更新设备侧回读的报警阈值; 旧固件不支持时不会被调用</summary>
+    void UpdateDeviceThreshold(Temperature threshold);
 
     /// <summary>更新端口连接状态, 除 Connected 外均视为断开</summary>
     void UpdateConnectionState(string portName, ConnectionState state);

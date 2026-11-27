@@ -37,6 +37,18 @@ public class ModbusProtocolParser : IProtocolParser
     /// <summary>报警阈值寄存器: 写入值 = °C × 10</summary>
     public const ushort RegisterThreshold = 0x0002;
 
+    /// <summary>板载 LED 寄存器: 0 熄灭 / 1 点亮, 可读可写</summary>
+    public const ushort RegisterLed = 0x0004;
+
+    /// <summary>阈值回读寄存器: 值 = °C × 10, 只读</summary>
+    public const ushort RegisterThresholdReadback = 0x0005;
+
+    /// <summary>每 N 次轮询附带一次阈值回读</summary>
+    private const int ThresholdReadbackPollInterval = 5;
+
+    /// <summary>主轮询与阈值回读之间的间隔</summary>
+    private const int ThresholdReadbackDelayMs = 200;
+
     public string Key => "Modbus";
 
     /// <summary>端口就绪到发出第一帧 FC03 之间的等待, 单位 ms</summary>
@@ -184,10 +196,12 @@ public class ModbusProtocolParser : IProtocolParser
         if (_pollingTokens.TryRemove(portName, out var cts)) { cts.Cancel(); cts.Dispose(); }
     }
 
-    /// <summary>按固定周期发送 FC03, 起始地址 0, 读 4 个寄存器</summary>
+    /// <summary>按固定周期发送 FC03 读取 0~4 号寄存器, 并周期附带阈值回读</summary>
     /// <remarks>
     /// 轮询间隔在计时器创建时读取一次, 运行中修改 settings 不会改变当前任务节奏,
     /// 需断开重连或切换协议后才生效。请求报文复用同一 4 字节缓冲, 每 tick 无分配。
+    /// 阈值回读与主轮询之间留 <see cref="ThresholdReadbackDelayMs"/> 间隔, 避免两帧背靠背到达被从站按 T3.5 合并;
+    /// 旧固件不支持地址 5 时请求被丢弃且无响应, 不影响主轮询。
     /// </remarks>
     private async Task PollLoopAsync(string portName, CancellationToken ct)
     {
@@ -203,6 +217,7 @@ public class ModbusProtocolParser : IProtocolParser
 
         var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(_settingsService.Current.Modbus.PollingIntervalMs));
         byte[] data = new byte[4];
+        int pollCount = 0;
         try
         {
             while (await timer.WaitForNextTickAsync(ct))
@@ -216,6 +231,20 @@ public class ModbusProtocolParser : IProtocolParser
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
                 catch (Exception ex) { Log.Error(ex, "[Modbus] {Port} 轮询异常", portName); }
+
+                if (++pollCount % ThresholdReadbackPollInterval != 0)
+                    continue;
+
+                try
+                {
+                    await Task.Delay(ThresholdReadbackDelayMs, ct);
+                    BinaryPrimitives.WriteUInt16BigEndian(data.AsSpan(0, 2), RegisterThresholdReadback);
+                    BinaryPrimitives.WriteUInt16BigEndian(data.AsSpan(2, 2), 1);
+                    await SendModbusCommandAsync(portName, _protocolConfig.SlaveAddress,
+                        (byte)ModbusFunctionCode.ReadHoldingRegisters, data);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+                catch (Exception ex) { Log.Debug(ex, "[Modbus] {Port} 阈值回读异常", portName); }
             }
         }
         catch (OperationCanceledException)
@@ -359,12 +388,12 @@ public class ModbusProtocolParser : IProtocolParser
         };
     }
 
-    /// <summary>按 FC03 响应的数据区还原遥测, 并交给状态容器与报警状态机</summary>
+    /// <summary>按 FC03 响应的数据区还原遥测或阈值, 并交给状态容器与报警状态机</summary>
     /// <remarks>
     /// 数据区按固件寄存器顺序排列, 每项 2 字节大端,
-    /// [0..2) 温度 = 值/10 °C, [2..4) 湿度 = 值/10 %RH, [4..6) 设备状态, [6..8) 错误码。
-    /// 后两项为可选字段, 数据区不足时按 Online / NoError 处理;
-    /// 前两项不可省, 其长度由轮询侧固定读 4 个寄存器保证(正常响应 8 字节数据区)。
+    /// [0..2) 温度 = 值/10 °C, [2..4) 湿度 = 值/10 %RH, [4..6) 设备状态, [6..8) 错误码, [8..10) LED 状态。
+    /// 后三项为可选字段, 数据区不足时按 Online / NoError / 未知处理;
+    /// 单寄存器响应(2 字节数据区)来自阈值回读, 与 5 寄存器遥测响应区分。
     /// </remarks>
     private void DispatchSensorReading(ReadOnlySpan<byte> frame, string portName)
     {
@@ -373,12 +402,26 @@ public class ModbusProtocolParser : IProtocolParser
         if (3 + dataLength > frame.Length - 2) return;
         ReadOnlySpan<byte> dataSpan = frame.Slice(3, dataLength);
 
+        if (dataLength == 2)
+        {
+            _deviceState.UpdateDeviceThreshold(Temperature.FromRawModbus(BinaryPrimitives.ReadInt16BigEndian(dataSpan)));
+            return;
+        }
+
+        // 遥测至少包含温度与湿度两个寄存器; 更短的未知响应直接丢弃
+        if (dataLength < 4) return;
+
         var temperature = Temperature.FromRawModbus(BinaryPrimitives.ReadInt16BigEndian(dataSpan[..2]));
         var humidity = Humidity.FromRawModbus(BinaryPrimitives.ReadInt16BigEndian(dataSpan[2..4]));
         var status = dataLength >= 6 ? (DeviceStatus)BinaryPrimitives.ReadUInt16BigEndian(dataSpan[4..6]) : DeviceStatus.Online;
         var error = dataLength >= 8 ? (ErrorCode)BinaryPrimitives.ReadUInt16BigEndian(dataSpan[6..8]) : ErrorCode.NoError;
 
         _deviceState.UpdateTelemetry(portName, temperature, humidity, status, error, DataQuality.Good);
+
+        // LED 状态只在 5 寄存器轮询下返回; 旧固件或短响应保持未知, 不影响其余遥测
+        if (dataLength >= 10)
+            _deviceState.UpdateLedState(BinaryPrimitives.ReadUInt16BigEndian(dataSpan[8..10]) != 0);
+
         _alarmStateMachine.Evaluate(new Models.Dtos.TelemetryPayload
         {
             DeviceId = AppConstants.DefaultDeviceName,

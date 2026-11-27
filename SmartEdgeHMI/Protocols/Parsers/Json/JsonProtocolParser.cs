@@ -125,6 +125,9 @@ public class JsonProtocolParser(IDeviceStateContainer deviceState) : IProtocolPa
                     {
                         deviceState.UpdateTelemetry(portName, payload.Temperature,
                             payload.Humidity, payload.StatusCode, payload.ErrorCode, payload.QualityCode);
+
+                        if (payload.Led is int led)
+                            deviceState.UpdateLedState(led != 0);
                     }
                 }
                 catch (JsonException ex)

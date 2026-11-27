@@ -19,6 +19,7 @@ const state = {
   humidity: 45.0,
   status: 1, // 1 正常, 4 故障(DeviceStatus.Fault)
   threshold: 80.0, // 报警阈值, 单位 °C, 可通过 FC06 写入
+  led: 0, // 板载 LED: 0 熄灭 / 1 点亮
 };
 
 // 模拟温湿度随时间自然波动 (Random Walk)
@@ -169,6 +170,7 @@ function setupJsonProtocol(port) {
       temperature: parseFloat(state.temperature.toFixed(1)),
       humidity: parseFloat(state.humidity.toFixed(1)),
       status: state.status,
+      led: state.led,
     };
 
     // 阈值判定: 状态已由采样定时器置为 4 时补上错误码, 供上位机进入报警分支
@@ -195,14 +197,18 @@ function setupJsonProtocol(port) {
 
     try {
       const cmd = JSON.parse(trimmed);
-      // DeviceAction: Reset = 3, Configure = 4
+      // DeviceAction: Reset = 3, Configure = 4, SetLed = 6
       if (cmd.action === 3) {
         state.temperature = 25.0;
         state.humidity = 45.0;
+        state.led = 0;
         console.log("[EXEC] 设备复位 -> 恢复初始状态");
       } else if (cmd.action === 4 && cmd.parameters !== undefined) {
         state.threshold = cmd.parameters;
         console.log(`[EXEC] 更新阈值 -> ${state.threshold}`);
+      } else if (cmd.action === 6) {
+        state.led = cmd.parameters ? 1 : 0;
+        console.log(`[EXEC] LED ${state.led ? "点亮" : "熄灭"}`);
       }
     } catch (err) {
       console.warn(`[WARN] 忽略非标准 JSON: ${trimmed}`);
@@ -258,7 +264,7 @@ function handleModbusRequest(port, frame) {
     for (let i = 0; i < valueOrCount; i++) {
       const addr = startAddr + i;
       let val = 0;
-      // 寄存器映射: 0 温度×10, 1 湿度×10, 2 设备状态, 3 错误码; 未定义地址返回 0
+      // 寄存器映射: 0 温度×10, 1 湿度×10, 2 设备状态, 3 错误码, 4 LED 状态, 5 阈值×10; 未定义地址返回 0
       if (addr === 0)
         val = Math.round(state.temperature * 10);
       else if (addr === 1)
@@ -267,6 +273,10 @@ function handleModbusRequest(port, frame) {
         val = faultNow ? 4 : state.status;
       else if (addr === 3)
         val = faultNow ? faultConfig.code : state.status === 4 ? 302 : 0;
+      else if (addr === 4)
+        val = state.led;
+      else if (addr === 5)
+        val = Math.round(state.threshold * 10);
 
       response.writeUInt16BE(val, offset);
       offset += 2;
@@ -285,7 +295,9 @@ function handleModbusRequest(port, frame) {
         ? "报警阈值"
         : startAddr === 1
           ? "复位指令"
-          : `寄存器${startAddr}`;
+          : startAddr === 4
+            ? "LED 控制"
+            : `寄存器${startAddr}`;
     console.log(
       `[Modbus RX] 收到写寄存器指令 (${addrName}, Val: ${valueOrCount})`,
     );
@@ -300,7 +312,13 @@ function handleModbusRequest(port, frame) {
       state.temperature = 25.0;
       state.humidity = 45.0;
       state.status = 1;
+      state.led = 0;
       console.log("[EXEC] 设备复位 -> 恢复初始状态");
+    }
+    // 寄存器 4: LED 开关, 非 0 即点亮
+    else if (startAddr === 4) {
+      state.led = valueOrCount > 0 ? 1 : 0;
+      console.log(`[EXEC] LED ${state.led ? "点亮" : "熄灭"}`);
     }
 
     // FC06 的正常响应就是原样回显请求帧
