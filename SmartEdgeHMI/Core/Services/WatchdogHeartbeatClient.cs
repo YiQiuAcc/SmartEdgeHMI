@@ -10,6 +10,7 @@ namespace SmartEdgeHMI.Core.Services;
 /// <remarks>
 /// 管道断开视为 Watchdog 未运行, 按 <c>ReconnectDelayMs</c> 无限重连, 不向调用方冒泡异常。
 /// <see cref="Dispose"/> 只取消不等待: 在飞的心跳任务在下一次检查点时退出, 其异常由 TaskExtensions 记录。
+/// 重复调用 <see cref="Dispose"/> 是安全的。
 /// </remarks>
 public sealed class WatchdogHeartbeatClient(ISettingsService settingsService) : IDisposable
 {
@@ -17,6 +18,7 @@ public sealed class WatchdogHeartbeatClient(ISettingsService settingsService) : 
     private static readonly string _pipeName = WatchdogPipeName.For(AppContext.BaseDirectory);
 
     private readonly CancellationTokenSource _cts = new();
+    private int _disposed;
 
     /// <summary>启动心跳发送后台任务, Watchdog 未运行时内部自动重连</summary>
     public void Start()
@@ -86,6 +88,8 @@ public sealed class WatchdogHeartbeatClient(ISettingsService settingsService) : 
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+
         _cts.Cancel();
         _cts.Dispose();
     }

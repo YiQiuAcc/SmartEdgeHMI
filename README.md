@@ -340,7 +340,7 @@ SmartEdgeHMI/                    # 主应用：入口、DI 容器、全局配置
 └── SmartEdgeHMI.csproj          # .NET 8 WPF 项目文件
 
 SmartEdgeHMI.Watchdog/           # 独立 Watchdog 守护进程（命名管道、进程监控/重启）
-SmartEdgeHMI.Tests/              # 单元测试（129 个：状态机、协议、CRC、串口传输、LTTB、SQLite、设置与重连）
+SmartEdgeHMI.Tests/              # 单元测试（130 个：状态机、协议、CRC、串口传输、LTTB、SQLite、设置与重连）
 Firmware/                        # ESP8266 真实硬件固件 (PlatformIO)
 └── src/                         # 固件源码（WiFi 网页仪表盘 + Modbus RTU 从站）
 Simulator/                       # Node.js 虚拟设备模拟器（JSON / Modbus 双模）
@@ -378,7 +378,7 @@ dotnet run --project SmartEdgeHMI/SmartEdgeHMI.csproj
 
 ```bash
 dotnet test SmartEdgeHMI.Tests/SmartEdgeHMI.Tests.csproj
-# 期望：129 passed，0 failed（2026-11-22 清洁构建实测口径）
+# 期望：130 passed，0 failed（2026-11-27 实测口径）
 ```
 
 ### 烧录固件 (可选)
@@ -409,7 +409,7 @@ pio run --target upload
 | 进程守护   | System.IO.Pipes（NamedPipeServerStream）                      |
 | 配置       | Microsoft.Extensions.Configuration（JSON + 强类型绑定）       |
 | 数据管道   | System.IO.Pipelines（流式解析 + 缓冲复用）                    |
-| 单元测试   | xUnit v3（129 tests，覆盖状态机/协议/CRC/串口传输/LTTB 降采样/SQLite 数据层）|
+| 单元测试   | xUnit v3（130 tests，覆盖状态机/协议/CRC/串口传输/LTTB 降采样/SQLite 数据层）|
 | 硬件固件   | PlatformIO + ESP8266（Arduino框架）                           |
 | 设备模拟器 | Node.js + serialport + modbus-serial                          |
 
@@ -421,7 +421,7 @@ pio run --target upload
 | --- | --- | --- |
 | 文档索引 | 使用 / 工程 / 验证 / 发布 / 归档分类入口 | [docs/README.md](docs/README.md) |
 | CI 门禁 | restore → build(Release) → test → format 四步（windows-latest）；实时结果以徽章为准 | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
-| 单元测试 | 129 通过 / 0 失败 / 0 跳过（2026-11-22 清洁构建后 `dotnet test -c Release --no-build` 实测） | `dotnet test SmartEdgeHMI.sln -c Release` |
+| 单元测试 | 130 通过 / 0 失败 / 0 跳过（2026-11-27 `dotnet test -c Release --no-build` 实测） | `dotnet test SmartEdgeHMI.sln -c Release` |
 | format 门禁 | `dotnet format --verify-no-changes` 退出码 0（2026-11-22 实测） | 同 CI 第 4 步 |
 | 注释规范 | 项目统一标准：注释类型选择、XML 文档门槛、六类必写契约（并发/异步/缓冲/协议/状态机/性能）、格式与禁止事项，附自检命令与正反例 | [docs/comment-guidelines.md](docs/comment-guidelines.md) |
 | 性能基准 | BenchmarkDotNet 实测：LTTB 100 万点 → 1000 点单次 13.8 ms / 分配 7.87 KB；SQLite WAL+NORMAL 批量事务（50 条/批）约 14.8 万行/秒；查询下推后报警历史 118 µs、报警上下文 1.1 ms、趋势 20 万行分配 0.75 MB | [docs/performance-benchmarks.md](docs/performance-benchmarks.md) |

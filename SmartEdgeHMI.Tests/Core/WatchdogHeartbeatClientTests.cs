@@ -54,7 +54,6 @@ public class WatchdogHeartbeatClientTests : IDisposable
         var settingsService = CreateSettingsService();
         WatchdogHeartbeatClient client = new(settingsService);
         NamedPipeServerStream? probe = null;
-        bool clientDisposed = false; // 产品 Dispose 不幂等, 只释放一次
         try
         {
             // 管道名上没有任何服务端: Start 不得抛出
@@ -62,7 +61,6 @@ public class WatchdogHeartbeatClientTests : IDisposable
             Assert.Null(startException);
 
             client.Dispose();
-            clientDisposed = true;
 
             // 创建同名探针服务端: 若后台任务在 Dispose 后仍在重试, 它会在一个重试周期
             // (ConnectTimeoutMs + ReconnectDelayMs ≈ 300ms)内连上探针; 轮询 2 秒无新连接即判定任务已退出
@@ -93,10 +91,7 @@ public class WatchdogHeartbeatClientTests : IDisposable
         finally
         {
             probe?.Dispose();
-            if (!clientDisposed)
-            {
-                client.Dispose();
-            }
+            client.Dispose();
         }
     }
 
@@ -144,7 +139,6 @@ public class WatchdogHeartbeatClientTests : IDisposable
         var settingsService = CreateSettingsService();
         NamedPipeServerStream server = CreateServer();
         WatchdogHeartbeatClient client = new(settingsService);
-        bool clientDisposed = false; // 产品 Dispose 不幂等, 只释放一次
         try
         {
             Task waitForConnection = server.WaitForConnectionAsync(TestContext.Current.CancellationToken);
@@ -155,7 +149,6 @@ public class WatchdogHeartbeatClientTests : IDisposable
             Assert.Equal("hb"u8.ToArray(), before);
 
             client.Dispose();
-            clientDisposed = true;
 
             // 清空读取缓冲区: Dispose 瞬间可能有一次取消尚未生效的在途心跳, 250ms 内到达的都算残留(读取后丢弃)
             await CountIncomingBytesAsync(server, TimeSpan.FromMilliseconds(250));
@@ -167,11 +160,21 @@ public class WatchdogHeartbeatClientTests : IDisposable
         finally
         {
             server.Dispose();
-            if (!clientDisposed)
-            {
-                client.Dispose();
-            }
+            client.Dispose();
         }
+    }
+
+    /// <summary>重复调用 Dispose 不抛异常</summary>
+    [Fact]
+    public void 重复Dispose_不抛异常()
+    {
+        var settingsService = CreateSettingsService();
+        var client = new WatchdogHeartbeatClient(settingsService);
+
+        client.Dispose();
+        Exception? secondDisposeException = Record.Exception(client.Dispose);
+
+        Assert.Null(secondDisposeException);
     }
 
     public void Dispose()

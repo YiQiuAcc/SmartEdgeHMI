@@ -18,7 +18,8 @@ namespace SmartEdgeHMI;
 
 /// <summary>进程组合根: 日志、DI 容器、单实例互斥、全局异常兜底与退出清理</summary>
 /// <remarks>
-/// 启动顺序不可随意调整, 日志最先就绪, 其次配置与 DI, 然后校验设置、初始化数据库、启动后台服务, 最后建主窗口。
+/// 启动顺序不可随意调整: 单实例检查最先, 日志在检查通过后初始化(双开被拦截的进程不产生日志文件),
+/// 其次配置与 DI, 然后校验设置、初始化数据库、启动后台服务, 最后建主窗口。
 /// </remarks>
 public partial class App : Application
 {
@@ -51,17 +52,6 @@ public partial class App : Application
         public bool CanExecute(object? parameter) => true;
 
         public void Execute(object? parameter) => execute();
-    }
-
-    public App()
-    {
-        // 仅用于读取日志配置的最小配置源, 不提前构建完整 DI
-        var logConfiguration = new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true)
-            .Build();
-
-        ConfigureLogging(logConfiguration);
     }
 
     private static void ConfigureLogging(IConfiguration configuration)
@@ -150,6 +140,12 @@ public partial class App : Application
             Environment.Exit(0);
             return;
         }
+
+        var logConfiguration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: true)
+            .Build();
+        ConfigureLogging(logConfiguration);
 
         base.OnStartup(e);
         DispatcherUnhandledException += App_DispatcherUnhandledException;
