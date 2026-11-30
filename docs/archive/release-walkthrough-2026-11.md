@@ -43,7 +43,7 @@
 | A · 10 条 `[WRN]` 定性（2026-11-22 更正） | 全部为 `心跳发送异常, 3000ms 后重试`（2026-11-21 16:51:28–16:58:44）。触发源确实是测试活动（`WatchdogHeartbeatClientTests` 在全局管道名 `SmartEdgeHMI_Watchdog_Pipe` 上起了假服务端），但当时「非产品缺陷」的定性**是错的**：2026-11-22 的实验证明，同一管道名被占用会让 Watchdog 反复强杀健康主进程。这 10 条 WRN 是**真实缺陷的症状**，已作为 v1.2.0 阻塞项修复，见 [故障复盘合集](../postmortems.md) |
 | A · 证据 | `soak.csv` SHA256 `f92c6999771113c846f5c7b06c67fac55a57553016c2058ff5fa3b6493b3d67e`（本机 `soak-data\` 存档，不入库） |
 | B · 回滚演练（P0-07，2026-11-22 00:30–00:40） | v1.1.0 真包（GitHub Release 资产 104,128,612 B，digest `9dcdfa43…503078` 核对一致）启动：主窗口出现，库 `TelemetryHistory 60 / AlarmHistory 1`，索引 2 个（`idx_telemetry_device`、`idx_telemetry_timestamp`）；冷备份 #1 `20261122-003239`（3 个文件 57,344 B，manifest 自校验通过）；新包覆盖解压升级（17 → 295 个文件，v1.1.0 的两个 `.pdb` 残留）；升级后启动：索引 4 个（新增 `idx_telemetry_device_timestamp`、`idx_alarm_timestamp`），**遥测 60 → 0**、报警保留 1 条；界面选 COM1 →「已连接 COM1」→ 遥测 0 → 25 → 35 行；正常退出（`退出码: 0`）；冷备份 #2 `20261122-003427`（1 个文件 32,768 B，`telemetryRows 35 / alarmRows 1`）；回滚 = 恢复 v1.1.0 二进制 + `restore-data.ps1` 恢复备份 #1 → 库回到 `60 / 1`、索引回到 2 个（升级后数据移至 `data-before-restore-20261122-003437`，未删除）；回滚后启动：主窗口出现，界面报警列表可见 `ThresholdExceeded` 行 |
-| B · 升级清理旧遥测（注意事项） | 升级后首次启动，1.2.0 的数据保留任务把 v1.1.0 库里 60 行 2026-06-29 的遥测判为超过 30 天而清理；报警按 `AlarmRetentionDays=0` 保留。**这是策略行为，不是数据丢失**，但升级说明必须提醒用户：升级会按保留策略清理旧遥测（[release-notes-v1.2.0.md](../release-notes-v1.2.0.md) 已知问题与升级说明已标注） |
+| B · 升级清理旧遥测（注意事项） | 升级后首次启动，1.2.0 的数据保留任务把 v1.1.0 库里 60 行 2026-06-29 的遥测判为超过 30 天而清理；报警按 `AlarmRetentionDays=0` 保留。**这是策略行为，不是数据丢失**，但升级说明必须提醒用户：升级会按保留策略清理旧遥测（[release-notes-v1.2.0.md](release-notes-v1.2.0.md) 已知问题与升级说明已标注） |
 | C · 重建与门禁（2026-11-22，`0168071`） | `dotnet build -c Release` 0 错误（2 条既有 NU1701）；`dotnet test -c Release` 103 通过 / 0 失败 / 0 跳过（92 → 99 → 103：报警写入侧 +7、Watchdog 心跳 +4）；`dotnet format --verify-no-changes` 退出码 0；`git diff --stat 5a7c383..0168071 -- SmartEdgeHMI/ SmartEdgeHMI.Watchdog/ Firmware/ Simulator/` 输出为空 → 24 小时观察跑的就是这份产品代码（新增仅测试 / 工具 / 文档）；00:36 重建候选包（SHA256 见 §7，旧候选包 `5a7c383` 作废） |
 | 环境限制 | v1.1.0 与 v1.2.0 均在写 `%LOCALAPPDATA%\SmartEdgeHMI\settings.json.tmp` 时被拒（`UnauthorizedAccessException`），与前两轮结论一致；不影响启动 / 连接 / 入库 |
 | 结论 | 24h 观察 **PASS-WITH-NOTES**（唯一备注 = 10 条 WRN，后确认为管道缺陷症状，已修复）；P0-07 升级 / 回滚演练通过（条数核对 `60/1 → 走完 → 60/1`）；真实硬件验收、无开发环境干净机仍未执行，发布继续阻塞 |
@@ -109,9 +109,9 @@
 | 清理 | 仓库内 `bin` / `obj` / `.vs` / `BenchmarkDotNet.Artifacts` / `Firmware/.pio` / `Simulator/node_modules` / `dist` 全部删除（两轮共释放 1,338.3 MB + 900.7 MB）；工作区冗余副本（解包验收副本、重复 handoff 目录）再释放 483.2 MB，合计约 **2.72 GB**。保留：`Firmware/.vscode/`、`Firmware/src/secrets.h`（WiFi 凭据，不入库）、`dist/`（交付物） |
 | 清洁构建 | `dotnet build -c Release` 从零还原：**0 错误**（2 条既有 NU1701），12.4 s |
 | 门禁 | `dotnet test -c Release --no-build` **129 通过 / 0 失败 / 0 跳过**；`dotnet format --verify-no-changes` 退出码 **0** |
-| 打包 | `pwsh tools/package.ps1 -Version 1.2.0` → `dist/SmartEdgeHMI-1.2.0-win-x64.zip`，**82,066,878 字节 / 78.27 MB**，511 条目（503 `.dll` / 5 `.json` / 3 `.exe`），0 个禁止扩展名、无 `secrets.h`、无 `.workbuddy` |
+| 打包 | `pwsh tools/package.ps1 -Version 1.2.0` → `dist/SmartEdgeHMI-1.2.0-win-x64.zip`，**82,066,878 字节 / 78.27 MB**，511 条目（503 `.dll` / 5 `.json` / 3 `.exe`），0 个禁止扩展名、无 `secrets.h` |
 | 校验 | SHA256 `0c1869d9fa93a62955fbb171100ef73034208c05aef45b8b4736093a3611e949`；两个 exe 的 `ProductVersion` 均为 `1.2.0+1744cd2…`；`pwsh tools/verify-release.ps1 -Version 1.2.0` 四项检查退出码 **0** |
 | 提交与 CI | `1744cd2`（包构建提交）；CI 运行号用 `gh run list --commit $(git rev-parse v1.2.0) --limit 1` 查询 |
 | tag / Release | 注解标签 `v1.2.0` 已推送到 GitHub，指向回填发布状态的文档提交；**GitHub Release 页与资产已建立**（[v1.2.0](https://github.com/YiQiuAcc/SmartEdgeHMI/releases/tag/v1.2.0)），§10 已完成下载与 SHA256 复核，解压启动待补做 |
-| 遗留 | `dist/` 按约定不入库；`.workbuddy/` 已移至仓库外归档；`Firmware/src/secrets.h` 保持本地；无残留 SmartEdgeHMI 进程 |
+| 遗留 | `dist/` 按约定不入库；`Firmware/src/secrets.h` 保持本地；无残留 SmartEdgeHMI 进程 |
 

@@ -2,8 +2,6 @@
 
 本规范是 SmartEdge-HMI 仓库的注释唯一标准，适用于 `SmartEdgeHMI`、`SmartEdgeHMI.Watchdog`、`Shared`、`SmartEdgeHMI.Tests`、`SmartEdgeHMI.Benchmarks` 全部 C# 代码，以及 `Firmware/`、`Simulator/`、`tools/` 中的嵌入式与脚本代码。代码评审以本文件为准；与 IDE 模板生成的注释冲突时，以本文件为准。
 
-> 落地状态：2026-11-23 起全仓执行，覆盖 C#、固件、模拟器与 tools 脚本。
-
 核心判据只有一条：**注释必须承载代码本身无法表达的信息，否则不写。**
 
 ---

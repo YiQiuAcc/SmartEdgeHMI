@@ -1,6 +1,6 @@
 # SmartEdgeHMI v1.2 计划（已归档）
 
-> 归档：v1.2.0 已完成，本文件为历史计划。当前 backlog 见 [../v1.2.1-backlog.md](../v1.2.1-backlog.md)。
+> 归档：v1.2.0 已完成，本文件为历史计划。当前 backlog 见 [../v1.2.1-backlog.md](v1.2.1-backlog.md)。
 
 > 更新日期：2026-11-22
 > 评估基线：`main` @ `5a7c383`（第二轮走查基线；首轮评估基线 `846b7d5`）；**发布状态回填（2026-11-22）**：发布包构建于 `1744cd2`（清洁构建），tag `v1.2.0` 已推送；上一发布标签 `v1.1.0` 存档于 GitHub Releases
@@ -145,7 +145,7 @@ SmartEdgeHMI 是 Windows 工业边缘上位机，主体为 .NET 8 WPF 应用，�
 ## 8. 证据索引
 
 - [发布检查表](../release-checklist.md)：逐项阻塞状态与本机走查记录。
-- [v1.2.0 Release Notes](../release-notes-v1.2.0.md)：候选版本变更、已知问题、升级/回滚和包信息。
+- [v1.2.0 Release Notes](release-notes-v1.2.0.md)：候选版本变更、已知问题、升级/回滚和包信息。
 - [真实硬件验收](../hardware-validation.md)：六项硬件测试矩阵；2026-11-22 真机两轮结论见 [真机验收记录](hardware-validation-2026-11-22.md)。
 - [数据保留说明](../data-retention.md)：策略、清理行为与长期观察边界。
 - [性能基准](../performance-benchmarks.md)：性能数字、运行时和未测量边界的唯一口径。
