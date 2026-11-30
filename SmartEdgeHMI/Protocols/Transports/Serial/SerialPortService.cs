@@ -16,7 +16,8 @@ namespace SmartEdgeHMI.Protocols.Transports.Serial;
 /// <remarks>
 /// 读路径刻意使用同步 <c>SerialPort.Read</c> 配合 500ms 的 ReadTimeout 轮询, 而不用 DataReceived 事件或异步重叠 I/O
 /// 后者在 USB 转串口设备上存在已知冲突, 会让读循环卡住不返回; 同步读超时则能让循环定时回到取消检查点。
-/// 写路径用 <see cref="PortContext.WriteLock"/> 串行化, 避免多线程并发写入导致字节流交错。
+/// 写路径用 <see cref="PortContext.WriteLock"/> 串行化, 避免多线程并发写入导致字节流交错;
+/// 锁内再保证 <see cref="MinInterFrameGapMs"/> 的最小帧间隔, 避免 Modbus RTU 从站把相邻帧按 T3.5 合并后丢弃。
 /// </remarks>
 public class SerialPortService(IServiceProvider serviceProvider) : ISerialPortService, IDisposable
 {
@@ -29,6 +30,11 @@ public class SerialPortService(IServiceProvider serviceProvider) : ISerialPortSe
     private const int MaxReconnectAttempts = 5;
     private const int ReconnectBaseDelayMs = 5000;
 
+    // 两次写之间的最小间隔: 固件按 5ms T3.5 断帧且主循环有 10ms 让出,
+    // 背靠背写(如轮询请求与阈值/复位/LED 命令)会被从站合并成一帧后按 CRC 丢弃。
+    // 30ms 覆盖"10ms 读取 + 10ms 断帧判定 + 10ms 让出"的最坏路径。
+    internal const int MinInterFrameGapMs = 30;
+
     public event Action<string, ConnectionState>? StateChanged;
 
     // IsOwnedEntry 以本类型为参数, 测试项目需要直接断言引用判定
@@ -38,6 +44,9 @@ public class SerialPortService(IServiceProvider serviceProvider) : ISerialPortSe
         public CancellationTokenSource Cts { get; set; } = cts;
         public CancellationToken Token { get; } = cts.Token;
         public SemaphoreSlim WriteLock { get; } = new SemaphoreSlim(1, 1);
+
+        /// <summary>上一次写完成时的 <see cref="Environment.TickCount64"/>; 0 表示尚未写过</summary>
+        public long LastWriteTickMs { get; set; }
 
         public void Dispose()
         {
@@ -340,6 +349,25 @@ public class SerialPortService(IServiceProvider serviceProvider) : ISerialPortSe
         }
     }
 
+    /// <summary>计算距上一次写完成还需等待的毫秒数; 0 表示已满足最小帧间隔</summary>
+    /// <remarks>抽成纯函数便于单测锁定 30ms 不变量; 调用方必须已持有 <see cref="PortContext.WriteLock"/></remarks>
+    internal static int GetInterFrameDelayMs(long lastWriteTickMs, long nowTickMs)
+    {
+        if (lastWriteTickMs == 0) return 0;
+
+        long elapsed = nowTickMs - lastWriteTickMs;
+        return elapsed >= MinInterFrameGapMs ? 0 : (int)(MinInterFrameGapMs - elapsed);
+    }
+
+    /// <summary>等待到上一次写完成后的最小帧间隔; 调用方必须已持有 <see cref="PortContext.WriteLock"/></summary>
+    /// <remarks>不传取消令牌: 最长等待 <see cref="MinInterFrameGapMs"/>, 关机时无需为此额外打断写路径</remarks>
+    private static async Task WaitForInterFrameGapAsync(PortContext ctx)
+    {
+        int delayMs = GetInterFrameDelayMs(ctx.LastWriteTickMs, Environment.TickCount64);
+        if (delayMs > 0)
+            await Task.Delay(delayMs);
+    }
+
     /// <summary>写入一段原始字节, 与其它写操作在 <see cref="PortContext.WriteLock"/> 上串行</summary>
     /// <remarks>
     /// 端口未打开时静默返回, 断线瞬间的阈值下发属于可丢弃操作, 由调用方重连后重试。
@@ -353,7 +381,9 @@ public class SerialPortService(IServiceProvider serviceProvider) : ISerialPortSe
         await ctx.WriteLock.WaitAsync(ctx.Token);
         try
         {
+            await WaitForInterFrameGapAsync(ctx);
             ctx.Port.Write(data, 0, length);
+            ctx.LastWriteTickMs = Environment.TickCount64;
         }
         catch (Exception ex)
         {
@@ -377,7 +407,9 @@ public class SerialPortService(IServiceProvider serviceProvider) : ISerialPortSe
         await ctx.WriteLock.WaitAsync(ctx.Token);
         try
         {
+            await WaitForInterFrameGapAsync(ctx);
             ctx.Port.Write(data, 0, data.Length);
+            ctx.LastWriteTickMs = Environment.TickCount64;
         }
         catch (Exception ex)
         {

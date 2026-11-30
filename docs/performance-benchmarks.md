@@ -112,7 +112,7 @@
 
 - **ScottPlot 实际渲染帧率**：本报告只测了 LTTB 降采样的 CPU 耗时，未测 ScottPlot 5.x 的 UI/GPU 渲染路径。README 的 "60FPS 极速渲染" **只能作为推算/上限**，不是实测值。补充推算：1M 点降采样耗时 13.8 ms，已接近 60 FPS 单帧预算 16.7 ms，说明"逐帧对百万点做降采样"不可行；应用实际只在加载历史时执行一次降采样，故该推算不构成对 60 FPS 的否定。
 - **UI 线程调度**：Dispatcher 优先级、ObservableCollection 批量添加（`Utils/UI`）的耗时均未测。
-- **真实串口吞吐**：115200 波特率串口（约 11.5 KB/s 物理上限）的实际读写路径未测。
+- **真实串口吞吐**：115200 波特率串口（约 11.5 KB/s 物理上限）的实际读写路径未测；2026-11-30 已用真机补测应用层吞吐，见 §11（仍不代表 UI 渲染帧率）。
 - **磁盘耐久性**：WAL checkpoint 频率、SSD 写放大与寿命影响未测。
 - **`synchronous=FULL` 下的写入吞吐**：见 §6 第 4 条——已由 TASK-005 修复：连接工厂对每个新连接设置 `synchronous=NORMAL`，修复后应用口径与本基准一致；当前代码已是 NORMAL。修复前应用新连接运行在默认 FULL 模式，该模式吞吐未测（保留作为历史口径）。
 - **协议解析吞吐**（JSON-Lines / Modbus RTU）、**报警直写路径**、**Watchdog 心跳延迟**均未测。
@@ -310,7 +310,7 @@ dotnet run -c Release --project SmartEdgeHMI.Benchmarks -- --filter "*SqliteInse
 - 若 30 天回看是常态需求，应做预聚合 / 按小时或天粒度落库，而不是继续优化当前 SQL。
 - 本数字仅代表本机合成库，不替代真实长期运行与 UI 渲染测量。
 
-未测量：UI 渲染帧率、真实串口吞吐、多设备并发、机械硬盘 / 网络盘上的表现。
+未测量：UI 渲染帧率、多设备并发、机械硬盘 / 网络盘上的表现。真实串口吞吐已于 2026-11-30 补测，见 §11。
 
 产物（`BenchmarkDotNet.Artifacts/` 已被 `.gitignore` 忽略，本地留存；关键表格已复制进本文）：
 
@@ -324,3 +324,24 @@ dotnet run -c Release --project SmartEdgeHMI.Benchmarks -- --filter "*SqliteInse
 | SQLite 15 次迭代复测日志 | `BenchmarkDotNet.Artifacts/benchmark-run-sqlite-i15.log` |
 
 基准项目源码：`SmartEdgeHMI.Benchmarks/`（`LttbDownsampleBenchmarks.cs`、`SqliteInsertBenchmarks.cs`、`Program.cs`）。
+
+## 11. 真实串口吞吐（2026-11-30 实测，非 BenchmarkDotNet）
+
+> 口径：真机 NodeMCU v2（ESP8266 + CH340，COM4，115200 8N1，v1.2.1 固件），由 Python/pyserial 直接发送 FC03 读 0–5 共 6 个寄存器，每次请求后间隔 10 ms，连续 300 次。测的是**应用层请求/响应往返**，不是裸串口线速率。
+
+| 指标 | 值 |
+| --- | --- |
+| 请求数 / 间隔 | 300 次 / 10 ms |
+| 总耗时 | 9.677 s |
+| 请求速率 | **31.0 请求/s** |
+| 往返耗时 min / mean / p95 / max | **14.06 / 21.50 / 23.35 / 38.94 ms** |
+| 每事务字节数（请求 8 B + 响应 17 B） | 25 B |
+| 有效载荷吞吐 | **775.1 B/s** |
+
+解释与容量边界：
+
+- 115200 8N1 的物理线路上限约 11.5 KB/s；实测应用层吞吐约 0.78 KB/s，限制来自逐请求往返（固件 T3.5 断帧、`LOOP_YIELD_MS` 循环让出、USB 串口芯片与主机调度），不是线路带宽。
+- 应用当前轮询为 1 Hz（每 5 次附带一次阈值回读），约占上述能力的 **3%**，余量充足。
+- 若未来提高轮询频率，应以本口径做容量评估；本数字只代表本机、本固件、单设备。
+- **UI 渲染帧率仍未测**：本轮工作站锁屏，无法可靠采集 ScottPlot 渲染路径；不得用本表数字推算 UI 帧率。
+- 原始 JSONL：`%TEMP%\SmartEdgeHMI-hwtest\direct_tests_20261130.log`（本机临时目录，未入库）。

@@ -58,6 +58,18 @@ public class SerialPortServiceTests
         Assert.False(SerialPortService.IsOwnedEntry(null, candidate));
     }
 
+    [Theory]
+    [InlineData(0, 1000, 0)]
+    [InlineData(1000, 1000, SerialPortService.MinInterFrameGapMs)]
+    [InlineData(1000, 1005, SerialPortService.MinInterFrameGapMs - 5)]
+    [InlineData(1000, 1029, 1)]
+    [InlineData(1000, 1030, 0)]
+    [InlineData(1000, 1100, 0)]
+    public void GetInterFrameDelayMs_EnforcesMinimumGap(long lastWriteTickMs, long nowTickMs, int expected)
+    {
+        Assert.Equal(expected, SerialPortService.GetInterFrameDelayMs(lastWriteTickMs, nowTickMs));
+    }
+
     private static SerialPortService.PortContext CreateContext()
         => new(new SerialPort(), new CancellationTokenSource());
 }

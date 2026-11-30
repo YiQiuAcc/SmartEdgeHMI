@@ -48,6 +48,8 @@
 - [x] 解析上位机重置/动作指令，控制板载 LED
 
 > 2026-11-22 完成真机两轮验收（NodeMCU v2 + CH340 / COM4）：第一轮 5 项通过、HW-06 失败并暴露 3 条 P1，修复后第二轮六项全过（含 125 分钟浸泡）。记录见 [docs/archive/hardware-validation-2026-11-22.md](docs/archive/hardware-validation-2026-11-22.md)，流程模板见 [docs/hardware-validation.md](docs/hardware-validation.md)。
+>
+> 2026-11-30 v1.2.1 真机六项全过（带备注）：F-4/F-6、HW-01 2h、HW-02 拔插、HW-03 注入、HW-05 断电、HW-06 重启、V121-10 互操作通过；发现并修复 F-7（命令帧与轮询帧竞争丢失）。记录见 [docs/archive/hardware-validation-2026-11-30.md](docs/archive/hardware-validation-2026-11-30.md)。
 
 ### 阶段七：稳定性与工程化 [已完成]
 
@@ -79,7 +81,7 @@
 - [x] 引入 BenchmarkDotNet 性能基准（[docs/performance-benchmarks.md](docs/performance-benchmarks.md)：LTTB 1 万 / 10 万 / 100 万点耗时与分配、SQLite 逐条 vs 50 / 500 批量事务吞吐，含测试环境与未测量边界）
     - 原始产物（md/csv/html/日志）留存于本地 `BenchmarkDotNet.Artifacts/`（已被 .gitignore 忽略），关键表格已复制进文档；未单独出图归档到 `docs/assets/`
 - [x] 撰写故障复盘文档 [docs/postmortems.md](docs/postmortems.md)，基于 `8d89037`（关闭 COM1 后访问已释放 CTS 导致未观察 Task 异常）复盘：故障现象 → 排查路径 → 根因 → 修复方案 → 防复发措施
-- [x] 真实硬件验收：**已执行（2026-11-22，两轮）**，六项全过（带备注）；第一轮失败原因与修复见 [真机验收记录（归档）](docs/archive/hardware-validation-2026-11-22.md)，流程模板见 [hardware-validation.md](docs/hardware-validation.md)
+- [x] 真实硬件验收：**2026-11-22 v1.2.0 两轮六项全过（带备注）**；**2026-11-30 v1.2.1 真机六项全过（带备注）**（F-4/F-6、HW-01 2h、HW-02 拔插、HW-03 注入、HW-05 断电、HW-06 重启、V121-10 互操作；发现并修复 F-7）。记录见 [2026-11-22](docs/archive/hardware-validation-2026-11-22.md) / [2026-11-30](docs/archive/hardware-validation-2026-11-30.md)，流程模板见 [hardware-validation.md](docs/hardware-validation.md)
 
 **明确不做（避免负收益）**
 
