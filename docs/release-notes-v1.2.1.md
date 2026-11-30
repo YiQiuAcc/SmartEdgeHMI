@@ -108,7 +108,7 @@
 | 构建来源 | `main` @ `6f06a1bebdd9d3d35b52dd056d731f174a81daec`，清洁构建（先移除全部 `bin` / `obj` / `dist` 再 `pwsh tools/package.ps1 -Version 1.2.1`，2026-11-30）；包内两个 EXE 的 `ProductVersion` 均为 `1.2.1+6f06a1b…` |
 | 包内容   | 511 条目 = 503 `.dll` / 5 `.json` / 3 `.exe`；0 个 `.cs/.csproj/.sln/.pdb/.js/.map/.h`、无 `secrets.h`                                                                                                                   |
 | 门禁     | `dotnet build -c Release` 0 错误（2 条既有 NU1701）；`dotnet test -c Release --no-build` **144 通过 / 0 失败 / 0 跳过**；`dotnet format --verify-no-changes` 退出码 0（2026-11-30 清洁构建）                           |
-| tag      | `v1.2.1`（注解标签）指向发布文档提交；该提交相对包构建提交 `6f06a1b` 只含文档，`git diff 6f06a1b v1.2.1 -- SmartEdgeHMI/ SmartEdgeHMI.Watchdog/ Firmware/ Simulator/ tools/ .github/` 输出为空即证明源码与二进制零差异       |
+| tag      | `v1.2.1`（注解标签）指向发布文档提交；该提交相对包构建提交 `6f06a1b` 只含文档。源码与二进制目录零差异用 `git diff 6f06a1b v1.2.1 -- SmartEdgeHMI/ SmartEdgeHMI.Watchdog/ Firmware/ Simulator/ .github/` 验证（输出为空）；`tools/README.md` 有文档更新，包内不含 `tools/`。       |
 
 ## 9. 证据索引
 

@@ -9,7 +9,7 @@
 
 - [x] 版本号确定：**1.2.1**，与 Release Notes / tag 名一致
 - [x] 发布分支为 `main`，工作区干净（发布文档提交后复核）
-- [x] 包构建提交 `6f06a1b`；tag `v1.2.1` 指向发布文档提交，`git diff 6f06a1b v1.2.1 -- SmartEdgeHMI/ SmartEdgeHMI.Watchdog/ Firmware/ Simulator/ tools/ .github/` 应为空
+- [x] 包构建提交 `6f06a1b`；tag `v1.2.1` 指向发布文档提交。源码与二进制目录零差异用 `git diff 6f06a1b v1.2.1 -- SmartEdgeHMI/ SmartEdgeHMI.Watchdog/ Firmware/ Simulator/ .github/` 验证（输出为空）；`tools/README.md` 有文档更新，包内不含 `tools/`。
 - [ ] CI 在 tag 提交上全绿（推送后查询 `gh run list --commit $(git rev-parse v1.2.1) --limit 1`，结果回填本节）
 
 ## 2. 构建与测试
