@@ -3,7 +3,14 @@
 > 适用范围：SmartEdgeHMI Windows 便携 zip 发布（主程序 + Watchdog）。
 > 使用方式：发布负责人逐项勾选；发布前存在未通过项时不得打 tag（本表 §10 首项属发布后动作，不计入发布前门禁，但也不得提前勾选）。
 > 性能数字如需引用，一律出自 [performance-benchmarks.md](performance-benchmarks.md)，不得新造口径。
-> 本表为 v1.2.0 发布实例；历史走查记录见 §12 归档链接。
+> 本表为 v1.2.0 发布实例；v1.2.1 维护版检查表见 [release-checklist-v1.2.1.md](release-checklist-v1.2.1.md)。§0 登记 v1.2.1 产物哈希，供 `tools/verify-release.ps1` 校验；v1.2.0 历史内容保留在 §1 以下。
+
+## 0. v1.2.1 发布登记（2026-11-30）
+
+- 产物：`dist/SmartEdgeHMI-1.2.1-win-x64.zip`（82,069,125 字节 / 78.27 MB，511 条目）
+- SHA256：`df0f1a8bcacd9cbf63a68992e88efabe2213753bf5eb9c8e54fbebbaf7d955c4`
+- 详细检查表：[release-checklist-v1.2.1.md](release-checklist-v1.2.1.md)
+- 构建提交 `6f06a1b`；tag `v1.2.1` 指向发布文档提交。
 
 ## 1. 版本与分支
 

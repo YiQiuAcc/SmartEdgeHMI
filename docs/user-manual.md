@@ -1,6 +1,6 @@
 # SmartEdgeHMI 现场操作手册
 
-> 适用版本：v1.2.0（发布包 `SmartEdgeHMI-1.2.0-win-x64.zip`，tag `v1.2.0`，构建自 `main` @ `1744cd2`，见 release-notes-v1.2.0.md §8）。
+> 适用版本：v1.2.1（发布包 `SmartEdgeHMI-1.2.1-win-x64.zip`，tag `v1.2.1`，构建自 `main` @ `6f06a1b`，见 release-notes-v1.2.1.md §8）。
 > 本手册只写有依据的事实，关键结论的出处见文末「依据表」；看不到依据的写「未验证」并在 §9 登记。无截图可配。
 
 ## 1. 这是什么 / 适用版本
@@ -87,7 +87,7 @@ pwsh ./tools/restore-data.ps1 -BackupDir <某次备份目录> -AppDir <目标发
 
 - 备份集：`SmartEdgeHMI.db` / `-wal` / `-shm` / `settings.json`（存在才纳入），落到 `<OutDir>\<yyyyMMdd-HHmmss>\`，生成含 SHA256 的 `manifest.json` 并自校验；恢复时现有数据整体移到 `data-before-restore-<时间戳>\`（只移动、不删除）。
 - 退出码：0 成功 / 1 未预期异常 / 2 进程在跑 / 3 没找到库文件（数据若在用户目录，改用 `-AppDir $env:LOCALAPPDATA\SmartEdgeHMI`）/ 4 校验失败 / 5 恢复后校验失败。
-- 回滚步骤见 release-notes-v1.2.0.md §7（退出程序与 Watchdog → 备份新版本数据 → 恢复上一版 zip → 启动验证）。该路径**尚未演练**，结论以 release-checklist §9 的勾选状态为准。
+- 回滚步骤见 release-notes-v1.2.1.md §7（退出程序与 Watchdog → 备份新版本数据 → 恢复上一版 zip → 启动验证）。本版无 schema 变更，沿用 v1.2.0 演练结论；以 [release-checklist-v1.2.1.md §9](release-checklist-v1.2.1.md) 为准。
 
 ## 8. 常见问题（现象 → 先看哪里 → 处理）
 
@@ -111,9 +111,9 @@ pwsh ./tools/restore-data.ps1 -BackupDir <某次备份目录> -AppDir <目标发
 - 没有自动选串口（未实现，需在界面选择实际端口）。
 - 没有 Modbus TCP / MQTT / CAN / OTA / 云平台（v1.2 非目标）。
 - JSON-Lines 串口模式仅由 Node.js 模拟器提供；真实 ESP8266 固件串口只支持 Modbus RTU（115200 8N1、从站 1、FC03 读 / FC06 写）。
-- 真实 ESP8266 硬件验收六项（连续运行 / 拔插 / 异常报文 / 指令下发 / 断电恢复 / Watchdog 重启后串口恢复）已于 2026-11-22 两轮执行、六项全过（带备注）；依赖 DTR/RTS 的设备行为未验证。
-- 无开发环境的 Windows 干净机已验证（2026-11-22，解压启动、设置落盘、双开拦截、Watchdog 重启均通过）；本机写盘限制的根因是低完整性目录，与安全软件无关（release-notes §5.4）。
-- 回滚与数据库冷备份演练已于 2026-11-22 执行并通过，**见 release-checklist §9**。
+- 真实 ESP8266 硬件验收六项已于 2026-11-22（v1.2.0）与 2026-11-30（v1.2.1）执行，六项全过（带备注）；V121-10 第三方主站互操作、V121-12 串口吞吐与 UI 合成帧率通过；依赖 DTR/RTS 的设备行为未验证。
+- 无开发环境的 Windows 干净机已验证（2026-11-22，解压启动、设置落盘、双开拦截、Watchdog 重启均通过）；本机写盘限制的根因是低完整性目录，与安全软件无关（release-notes-v1.2.0.md §5.4）。
+- 回滚与数据库冷备份演练已于 2026-11-22 执行并通过，**见 [v1.2.0 检查表 §9](release-checklist.md#9-回滚方案含数据库备份)**。
 - 24 小时连续观察已完成（PASS-WITH-NOTES），见 archive/release-walkthrough-2026-11.md D。
 - 手工删除 `-wal` 未验证，不做此操作指引。
 
@@ -121,14 +121,14 @@ pwsh ./tools/restore-data.ps1 -BackupDir <某次备份目录> -AppDir <目标发
 
 | # | 关键结论 | 出处 |
 | --- | --- | --- |
-| 1 | 发布包 / 版本 / 构建来源 / tag | docs/release-notes-v1.2.0.md §8 |
+| 1 | 发布包 / 版本 / 构建来源 / tag | docs/release-notes-v1.2.1.md §8 |
 | 2 | 定位（串口采集 + 曲线 + ISA-18.2 + SQLite） | docs/archive/next-steps-v1.2.md §2.1 |
-| 3 | 便携 zip / self-contained / 解压即用 | release-notes §6；tools/package.ps1:76；release-checklist §7 |
+| 3 | 便携 zip / self-contained / 解压即用 | release-notes-v1.2.1.md §6；tools/package.ps1:76；release-checklist-v1.2.1.md §7 |
 | 4 | 首启自动生成 `settings.json`，默认值来自 `appsettings.json` | SmartEdgeHMI/Core/Services/SettingsService.cs:40-67,91-122 |
-| 5 | `ComPort` 默认空=未选择 | release-notes §3；archive/release-walkthrough-2026-11.md A |
+| 5 | `ComPort` 默认空=未选择 | release-notes-v1.2.0.md §3；archive/release-walkthrough-2026-11.md A |
 | 6 | 主界面出现即就绪 / 启动完成日志 | SmartEdgeHMI/App.xaml.cs:197-199 |
 | 7 | 双开拦截文案 | App.xaml.cs:139-145 |
-| 8 | Watchdog 10s 超时重启 / 同目录定位主程序 | SmartEdgeHMI.Watchdog/Program.cs:20,42-65；release-checklist §6 |
+| 8 | Watchdog 10s 超时重启 / 同目录定位主程序 | SmartEdgeHMI.Watchdog/Program.cs:20,42-65；release-checklist-v1.2.1.md §6 |
 | 9 | 日志三级回退 / 首行写落点 / 滚动与保留 | App.xaml.cs:72-77,82,95-112；archive/release-walkthrough-2026-11.md A/B |
 | 10 | 启动校验 9 参数 / 弹窗 / 退出码 1 | App.xaml.cs:167-180；Common/AppSettingsValidator.cs:11-36 |
 | 11 | 端口列表启动时枚举一次 | ViewModels/ConnectionViewModel.cs:59-60；Protocols/Transports/Serial/SerialPortService.cs:46 |
@@ -148,7 +148,7 @@ pwsh ./tools/restore-data.ps1 -BackupDir <某次备份目录> -AppDir <目标发
 | 25 | 防抖 3 秒保存并下发 / 连接成功自动下发 | AppConstants.cs:12；ViewModels/MonitorViewModel.cs:66-72,180-228 |
 | 26 | JSON Configure / Modbus 阈值×10 下发 | Protocols/DeviceCommunicationCoordinator.cs:51-83 |
 | 27 | 报警由错误码触发；Bad 帧不判 | Core/Domain/MachineState/AlarmStateMachine.cs:51-65；Common/Enums.cs:19-29 |
-| 28 | 复位指令格式 / 模拟器已实测 / 真实硬件未验收 | DeviceCommunicationCoordinator.cs:86-116；release-checklist §10；archive/release-walkthrough-2026-11.md |
+| 28 | 复位指令格式 / 模拟器与 v1.2.1 真机均已实测 | DeviceCommunicationCoordinator.cs:86-116；archive/hardware-validation-2026-11-30.md §4 |
 | 29 | 四状态语义与转换、恢复去抖默认 3 | AlarmStateMachine.cs:49-113,162-177；Enums.cs:47-53；appsettings.json:17-19 |
 | 30 | 行配色 / 单行确认按钮可见条件 | Views/Controls/AlarmLogTabsView.xaml:21-35,73-81；Views/Converters/AlarmAckVisibilityConverter.cs:12-15 |
 | 31 | 一键确认全部可用条件 / 恢复后变灰 | AlarmLogTabsView.xaml:129-138；MonitorViewModel.cs:127-146；archive/release-walkthrough-2026-11.md C |
@@ -158,12 +158,12 @@ pwsh ./tools/restore-data.ps1 -BackupDir <某次备份目录> -AppDir <目标发
 | 35 | 配置文件分工（appsettings vs settings.json） | SettingsService.cs:91-122；appsettings.json:20-37；App.xaml.cs:86-92 |
 | 36 | 遥测保留默认 30 天 / 报警不删 / 24h 一轮 | data-retention.md §2,§3 |
 | 37 | 备份/恢复命令、守卫、备份集、退出码 | tools/README.md:5-17；tools/backup-data.ps1:80-83,94；tools/restore-data.ps1:48 |
-| 38 | 升级方式与升级前备份 / 回滚步骤 | release-notes §6,§7 |
-| 39 | 回滚/冷备份演练已执行 | release-checklist §9 |
-| 40 | 无自动选串口 | release-checklist §5 |
+| 38 | 升级方式与升级前备份 / 回滚步骤 | release-notes-v1.2.1.md §6,§7 |
+| 39 | 回滚/冷备份演练已执行 | [v1.2.0 检查表 §9](release-checklist.md#9-回滚方案含数据库备份) |
+| 40 | 无自动选串口 | release-checklist.md §5 |
 | 41 | 无 Modbus TCP/MQTT/CAN/OTA/云平台 | docs/archive/next-steps-v1.2.md §7 |
-| 42 | 硬件验收六项已执行（两轮全过）/ 干净机已验证；未覆盖边界见 release-notes §5 | release-notes §5；docs/archive/hardware-validation-2026-11-22.md |
-| 43 | 低完整性目录导致 `%LOCALAPPDATA%` 写失败（非产品缺陷，非安全软件拦截）/ 保存失败日志与影响 | archive/release-walkthrough-2026-11.md；release-notes §5.4；SettingsService.cs:53,64；ConnectionViewModel.cs:165；MonitorViewModel.cs:219 |
+| 42 | 硬件验收六项已执行（两轮全过）/ 干净机已验证；未覆盖边界见 release-notes §5 | release-notes-v1.2.1.md §5；docs/archive/hardware-validation-2026-11-22.md |
+| 43 | 低完整性目录导致 `%LOCALAPPDATA%` 写失败（非产品缺陷，非安全软件拦截）/ 保存失败日志与影响 | archive/release-walkthrough-2026-11.md；release-notes-v1.2.0.md §5.4；SettingsService.cs:53,64；ConnectionViewModel.cs:165；MonitorViewModel.cs:219 |
 | 44 | WAL 约 4.13 MB 自限 | data-retention.md §4；archive/release-walkthrough-2026-11.md D |
 | 45 | LED 开关与状态回读 | ViewModels/MonitorViewModel.cs:42,266-271；Protocols/DeviceCommunicationCoordinator.cs:131-161；Protocols/Parsers/Modbus/ModbusProtocolParser.cs:41,423；Simulator/virtual-device.js:209-211,277,320-321 |
 | 46 | 设备阈值回读（FC03 地址 5）/ 旧固件显示 `--` | Firmware/src/main.cpp:164,192,218；Protocols/Parsers/Modbus/ModbusProtocolParser.cs:44,235-245,405-409；ViewModels/MonitorViewModel.cs:45,98-99；Views/Controls/MonitorPanelView.xaml:26-32 |

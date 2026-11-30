@@ -49,7 +49,7 @@
 
 > 2026-11-22 完成真机两轮验收（NodeMCU v2 + CH340 / COM4）：第一轮 5 项通过、HW-06 失败并暴露 3 条 P1，修复后第二轮六项全过（含 125 分钟浸泡）。记录见 [docs/archive/hardware-validation-2026-11-22.md](docs/archive/hardware-validation-2026-11-22.md)，流程模板见 [docs/hardware-validation.md](docs/hardware-validation.md)。
 >
-> 2026-11-30 v1.2.1 真机六项全过（带备注）：F-4/F-6、HW-01 2h、HW-02 拔插、HW-03 注入、HW-05 断电、HW-06 重启、V121-10 互操作通过；发现并修复 F-7（命令帧与轮询帧竞争丢失）。记录见 [docs/archive/hardware-validation-2026-11-30.md](docs/archive/hardware-validation-2026-11-30.md)。
+> 2026-11-30 v1.2.1 真机六项全过（带备注）：F-4/F-6、HW-01 2h、HW-02 拔插、HW-03 注入、HW-05 断电、HW-06 重启、V121-10 互操作通过；发现并修复 F-7（命令帧与轮询帧竞争丢失）。记录见 [docs/archive/hardware-validation-2026-11-30.md](docs/archive/hardware-validation-2026-11-30.md)。V121-12 串口吞吐 31.0 req/s、UI 合成帧率 85–87 FPS；v1.2.1 已于 2026-11-30 发布，见 [docs/release-notes-v1.2.1.md](docs/release-notes-v1.2.1.md)。
 
 ### 阶段七：稳定性与工程化 [已完成]
 
@@ -114,4 +114,4 @@
 
 ### 后续维护
 
-ROADMAP 阶段一～十已全部完成。v1.2.1 维护与收尾清单见 [docs/v1.2.1-backlog.md](docs/v1.2.1-backlog.md)。
+ROADMAP 阶段一～十已全部完成。v1.2.1 已于 2026-11-30 发布（见 [docs/release-notes-v1.2.1.md](docs/release-notes-v1.2.1.md)），维护清单 [docs/v1.2.1-backlog.md](docs/v1.2.1-backlog.md) 已完成。

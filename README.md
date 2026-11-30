@@ -27,7 +27,7 @@
 
 <br/><br/>
 
-**[下载 Release (v1.2.0)](https://github.com/YiQiuAcc/SmartEdgeHMI/releases/download/v1.2.0/SmartEdgeHMI-1.2.0-win-x64.zip) | 最新版 `v1.2.0` 已发布 | [技术栈](#技术栈) | [完整开发路线](#路线图)**
+**[下载 Release (v1.2.1)](https://github.com/YiQiuAcc/SmartEdgeHMI/releases/download/v1.2.1/SmartEdgeHMI-1.2.1-win-x64.zip) | 最新版 `v1.2.1` 已发布 | [技术栈](#技术栈) | [完整开发路线](#路线图)**
 
 </div>
 
@@ -45,7 +45,7 @@
     <td align="center"><img src="docs/assets/isa18-alarm-state-machine.gif" width="400" alt="ISA-18.2 状态机"/></td>
   </tr>
   <tr>
-    <td><b>突破性能瓶颈</b>：针对海量历史趋势，底层采用 LTTB 算法，将百万级采样点压缩至千点级（100 万点 → 1000 点单次实测 13.8 ms / 分配 7.87 KB，i7-12650H · Windows 11 · .NET 11 运行时；产品目标框架为 net8.0，LTTB 与 SQLite 写入两组已在 .NET 8.0.34 复测，差异 <7%，见<a href="docs/performance-benchmarks.md">性能基准</a>）；端到端渲染帧率未实测。</td>
+    <td><b>突破性能瓶颈</b>：针对海量历史趋势，底层采用 LTTB 算法，将百万级采样点压缩至千点级（100 万点 → 1000 点单次实测 13.8 ms / 分配 7.87 KB，i7-12650H · Windows 11 · .NET 11 运行时；产品目标框架为 net8.0，LTTB 与 SQLite 写入两组已在 .NET 8.0.34 复测，差异 <7%，见<a href="docs/performance-benchmarks.md">性能基准</a>）；2026-11-30 实测 WPF 合成帧率 85–87 FPS（实时 / 历史 1000 点 / 2654 点），图表数据重绘仍按 33 ms（约 30 FPS）定时驱动，未单独统计重绘次数。</td>
     <td><b>工业级报警模型</b>：严格遵循 ISA-18.2 国际标准，实现"未确认/已确认/恢复"的完整闭环，并由独立线程安全分发至 UI。</td>
   </tr>
   <tr>
@@ -429,12 +429,12 @@ pio run --target upload
 | 单元测试 | 144 通过 / 0 失败 / 0 跳过（2026-11-30 `dotnet test -c Release --no-build` 实测） | `dotnet test SmartEdgeHMI.sln -c Release` |
 | format 门禁 | `dotnet format --verify-no-changes` 退出码 0（2026-11-22 实测） | 同 CI 第 4 步 |
 | 注释规范 | 项目统一标准：注释类型选择、XML 文档门槛、六类必写契约（并发/异步/缓冲/协议/状态机/性能）、格式与禁止事项，附自检命令与正反例 | [docs/comment-guidelines.md](docs/comment-guidelines.md) |
-| 性能基准 | BenchmarkDotNet 实测：LTTB 100 万点 → 1000 点单次 13.8 ms / 分配 7.87 KB；SQLite WAL+NORMAL 批量事务（50 条/批）约 14.8 万行/秒；查询下推后报警历史 118 µs、报警上下文 1.1 ms、趋势 20 万行分配 0.75 MB | [docs/performance-benchmarks.md](docs/performance-benchmarks.md) |
+| 性能基准 | BenchmarkDotNet 实测：LTTB 100 万点 → 1000 点单次 13.8 ms / 分配 7.87 KB；SQLite WAL+NORMAL 批量事务（50 条/批）约 14.8 万行/秒；查询下推后报警历史 118 µs、报警上下文 1.1 ms、趋势 20 万行分配 0.75 MB；真实串口 31.0 请求/s、UI 合成帧率 85–87 FPS | [docs/performance-benchmarks.md](docs/performance-benchmarks.md) |
 | 故障复盘 | 串口关闭后 CTS 释放竞态（未观察 Task 异常）；Watchdog 心跳管道同名串台：根因 / 修复 / 防复发约定 | [docs/postmortems.md](docs/postmortems.md) |
 | 数据保留 | 遥测 30 天分批清理 / 报警默认不删 / 库文件不缩小的边界说明 | [docs/data-retention.md](docs/data-retention.md) |
-| 发布包 | `tools/package.ps1` 一键产出 self-contained zip（78.27 MB，511 个文件）+ SHA256；`verify-release.ps1` 四项检查退出码 0；[Release 页](https://github.com/YiQiuAcc/SmartEdgeHMI/releases/tag/v1.2.0)已建立，回下载 SHA256 复核一致 | [tools/package.ps1](tools/package.ps1) · [release-checklist.md](docs/release-checklist.md) |
-| 真实硬件验收 | **2026-11-22 v1.2.0 两轮六项全过（带备注）**；**2026-11-30 v1.2.1 真机六项全过（带备注）**：F-4 阈值回读/UI 8/8、F-6 LED 回读/UI 4/4 + 物理 LED 目视、HW-01 2h（7193 行 / 0 ERR/WRN）、HW-02 拔插 3 轮、HW-03 注入 98 帧、HW-05 断电 5 s、HW-06 重启、V121-10 互操作通过；发现并修复 F-7（命令帧与轮询帧竞争丢失） | [2026-11-22](docs/archive/hardware-validation-2026-11-22.md) · [2026-11-30](docs/archive/hardware-validation-2026-11-30.md) · [验收模板](docs/hardware-validation.md) |
-| 里程碑与发布 | v1.2 目标 / DoD / 任务表；发布检查表；v1.1.0 标签与发布包追溯；v1.2.1 维护与收尾清单 | [v1.2 计划（归档）](docs/archive/next-steps-v1.2.md) · [发布检查表](docs/release-checklist.md) · [v1.1.0 追溯（归档）](docs/archive/traceability-v1.1.0.md) · [v1.2.1 维护清单](docs/v1.2.1-backlog.md) |
+| 发布包 | `tools/package.ps1` 一键产出 self-contained zip（78.27 MB，511 个文件）+ SHA256；`verify-release.ps1` 四项检查退出码 0；[v1.2.1 Release 页](https://github.com/YiQiuAcc/SmartEdgeHMI/releases/tag/v1.2.1)已建立，回下载 SHA256 复核一致 | [tools/package.ps1](tools/package.ps1) · [v1.2.1 检查表](docs/release-checklist-v1.2.1.md) |
+| 真实硬件验收 | **2026-11-22 v1.2.0 两轮六项全过（带备注）**；**2026-11-30 v1.2.1 真机六项全过（带备注）**：F-4 阈值回读/UI 8/8、F-6 LED 回读/UI 4/4 + 物理 LED 目视、HW-01 2h（7193 行 / 0 ERR/WRN）、HW-02 拔插 3 轮、HW-03 注入 98 帧、HW-05 断电 5 s、HW-06 重启、V121-10 互操作通过、V121-12 串口 31.0 req/s + UI 合成 85–87 FPS；发现并修复 F-7（命令帧与轮询帧竞争丢失） | [2026-11-22](docs/archive/hardware-validation-2026-11-22.md) · [2026-11-30](docs/archive/hardware-validation-2026-11-30.md) · [验收模板](docs/hardware-validation.md) |
+| 里程碑与发布 | v1.2 目标 / DoD / 任务表；v1.2.0 发布说明与检查表；v1.1.0 标签与发布包追溯；v1.2.1 发布说明与检查表 | [v1.2 计划（归档）](docs/archive/next-steps-v1.2.md) · [v1.2.0 发布说明](docs/release-notes-v1.2.0.md) · [v1.1.0 追溯（归档）](docs/archive/traceability-v1.1.0.md) · [v1.2.1 发布说明](docs/release-notes-v1.2.1.md) |
 | 现场操作手册 | 面向现场工程师：安装启动 / 连接 / 阈值 / 报警 / 备份回滚 / 常见问题，每条行为描述附依据出处 | [docs/user-manual.md](docs/user-manual.md) |
 
 ---

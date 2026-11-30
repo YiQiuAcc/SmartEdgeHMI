@@ -110,7 +110,7 @@
 
 以下内容本次**均未测量**，任何相关表述都应视为推算或上限，不得写成实测：
 
-- **ScottPlot 实际渲染帧率**：本报告只测了 LTTB 降采样的 CPU 耗时，未测 ScottPlot 5.x 的 UI/GPU 渲染路径。README 的 "60FPS 极速渲染" **只能作为推算/上限**，不是实测值。补充推算：1M 点降采样耗时 13.8 ms，已接近 60 FPS 单帧预算 16.7 ms，说明"逐帧对百万点做降采样"不可行；应用实际只在加载历史时执行一次降采样，故该推算不构成对 60 FPS 的否定。
+- **ScottPlot 实际渲染帧率**：本报告只测了 LTTB 降采样的 CPU 耗时。2026-11-30 已用临时进程内探针补测 WPF 合成帧率（§12）：实时 85.22 / 历史 1000 点 87.33 / 2654 点 86.81 FPS（归一化平均）；该数字是 `CompositionTarget.Rendering` 合成帧率，不是 ScottPlot 数据重绘率，图表定时器仍为 33 ms（设计 30 FPS）。README 不再写"60FPS 极速渲染"的未实测表述。
 - **UI 线程调度**：Dispatcher 优先级、ObservableCollection 批量添加（`Utils/UI`）的耗时均未测。
 - **真实串口吞吐**：115200 波特率串口（约 11.5 KB/s 物理上限）的实际读写路径未测；2026-11-30 已用真机补测应用层吞吐，见 §11（仍不代表 UI 渲染帧率）。
 - **磁盘耐久性**：WAL checkpoint 频率、SSD 写放大与寿命影响未测。
@@ -122,7 +122,7 @@
 
 ## 6. 与 README 现有表述的差异（建议收敛点）
 
-1. **"保障 ScottPlot 图表 60FPS 极速渲染"**（README 核心特性表）：渲染帧率未实测。建议改为"LTTB 使百万级点降采样到千点级（实测 100 万点约 13.8 ms），图表刷新帧率未做基准测试"之类收敛表述。
+1. **"保障 ScottPlot 图表 60FPS 极速渲染"（README 核心特性表）**：该表述已收敛。README 现写"UI 合成帧率实测 85–87 FPS；图表数据重绘按 33 ms（约 30 FPS）定时驱动，未单独统计重绘次数"，与 §12 口径一致；不再宣称"60 FPS 极速渲染"。
 2. **"零分配数据通道 / 零分配协议解析"**：README 的"零分配"指协议缓冲复用（`ArrayPool`），本次未测；LTTB 降采样实测每次调用分配 7.87 KB（输出列表），**不是零分配**。建议把"零分配"的适用范围明确限定为协议缓冲复用。
 3. **"SQLite WAL 双缓冲……50 条 / 1s 窗口"**：TASK-003 撰写本文时代码实际是 `BatchSize = 50`、`FlushIntervalMs = 10_000`（10 秒，见 `SqliteTelemetryRepository.cs` 第 18–19 行），README 当时的 "1s 窗口" 与代码不符。已由 TASK-005 将 `FlushIntervalMs` 修正为 `1_000`，代码与 README/ROADMAP 声明的 "50 条或 1 秒窗口" 一致。
 4. **连接级 PRAGMA 偏差（已由 TASK-005 修复）**：`PRAGMA synchronous` 是连接级设置。修复前应用只在 `SqliteConnectionFactory.InitializeDatabaseAsync` 中设置过一次 `NORMAL`，仓储后续经 `CreateConnectionAsync` 新建的连接实际以 SQLite 默认的 `synchronous=FULL` 运行。已由 TASK-005 修复：连接工厂对每个新连接设置 `synchronous=NORMAL`，修复后应用口径与本基准一致；修复前 FULL 模式吞吐未测（历史口径），当前代码已是 NORMAL。`journal_mode=WAL` 随库文件持久化、不受影响。本基准在每次连接打开后重设 `NORMAL`，实测吞吐代表 WAL+NORMAL 口径。
@@ -285,7 +285,7 @@ dotnet run -c Release --project SmartEdgeHMI.Benchmarks -- --filter "*SqliteInse
 
 ## 10. 30 天满负荷趋势查询（2026-11-27 实测）
 
-> 口径：单设备 1 Hz × 30 天 = 2,592,000 行合成库；直接调用 `SqliteTelemetryRepository.GetTelemetryHistoryAsync(from, to, 1000)`（含 SQL 分桶、Dapper 映射与 LTTB）。本测补 V121-12 的"30 天满负荷查询"空缺；UI 帧率与真实串口吞吐仍未测量。
+> 口径：单设备 1 Hz × 30 天 = 2,592,000 行合成库；直接调用 `SqliteTelemetryRepository.GetTelemetryHistoryAsync(from, to, 1000)`（含 SQL 分桶、Dapper 映射与 LTTB）。本测补 V121-12 的"30 天满负荷查询"空缺；真实串口吞吐与 UI 合成帧率已分别于 2026-11-30 补测，见 §11 / §12。
 
 | 项 | 值 |
 | --- | --- |
@@ -310,7 +310,7 @@ dotnet run -c Release --project SmartEdgeHMI.Benchmarks -- --filter "*SqliteInse
 - 若 30 天回看是常态需求，应做预聚合 / 按小时或天粒度落库，而不是继续优化当前 SQL。
 - 本数字仅代表本机合成库，不替代真实长期运行与 UI 渲染测量。
 
-未测量：UI 渲染帧率、多设备并发、机械硬盘 / 网络盘上的表现。真实串口吞吐已于 2026-11-30 补测，见 §11。
+未测量：多设备并发、机械硬盘 / 网络盘上的表现。真实串口吞吐与 UI 合成帧率已于 2026-11-30 补测，见 §11 / §12。
 
 产物（`BenchmarkDotNet.Artifacts/` 已被 `.gitignore` 忽略，本地留存；关键表格已复制进本文）：
 
@@ -343,5 +343,35 @@ dotnet run -c Release --project SmartEdgeHMI.Benchmarks -- --filter "*SqliteInse
 - 115200 8N1 的物理线路上限约 11.5 KB/s；实测应用层吞吐约 0.78 KB/s，限制来自逐请求往返（固件 T3.5 断帧、`LOOP_YIELD_MS` 循环让出、USB 串口芯片与主机调度），不是线路带宽。
 - 应用当前轮询为 1 Hz（每 5 次附带一次阈值回读），约占上述能力的 **3%**，余量充足。
 - 若未来提高轮询频率，应以本口径做容量评估；本数字只代表本机、本固件、单设备。
-- **UI 渲染帧率仍未测**：本轮工作站锁屏，无法可靠采集 ScottPlot 渲染路径；不得用本表数字推算 UI 帧率。
+- **UI 合成帧率见 §12**：本表是串口应用层吞吐，不得用本表数字推算 UI 帧率；§12 的 85–87 FPS 是 WPF 合成帧率，也不是图表数据重绘率。
 - 原始 JSONL：`%TEMP%\SmartEdgeHMI-hwtest\direct_tests_20261130.log`（本机临时目录，未入库）。
+
+## 12. UI 合成帧率（2026-11-30 实测，非 BenchmarkDotNet）
+
+> 口径：应用前台运行，临时进程内探针订阅 WPF `CompositionTarget.Rendering`，每 1 s 读取一次帧计数；每秒计数按实际采样间隔归一化。探针仅在 `SMARTEDGE_UI_FPS_PROBE=1` 时启用，测后回滚，不进入发布包。测的是 **WPF 合成帧率**，不是 ScottPlot 数据重绘率。
+
+### 12.1 环境
+
+| 项目 | 值 |
+| --- | --- |
+| 机器 | 同 §2（i7-12650H / 16 GB / Windows 11 Pro 23H2） |
+| 显示 | 2560×1600；系统报告 Intel UHD Graphics 当前 239 Hz（NVIDIA RTX 3060 同时存在，未区分实际合成 GPU） |
+| 应用 | `SmartEdgeHMI` Release，修复后构建（F-7 30 ms 帧间隔）；数据源 COM4 真机，1 Hz 轮询 |
+| 场景 | 实时监控 60 s；历史模式 1000 点 30 s；历史模式 5000 点（实际返回 2654 点）30 s |
+
+### 12.2 结果
+
+| 场景 | 样本数 | 归一化平均 FPS | 最小 | P5 | P95 | 最大 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 实时监控 | 58 | **85.22** | 74.47 | 77.33 | 92.20 | 92.71 |
+| 历史 1000 点 | 29 | **87.33** | 77.85 | 78.75 | 97.67 | 98.50 |
+| 历史 2654 点 | 29 | **86.81** | 79.77 | 80.67 | 95.75 | 95.82 |
+
+原始每秒计数（未按实际采样间隔归一化）的平均值分别为 **86.88 / 88.97 / 88.55 FPS**；上表为归一化后的口径。
+
+### 12.3 解释与边界
+
+- 实测为 WPF `CompositionTarget.Rendering` 的合成帧率；图表重绘由 `ChartView` 的 33 ms `DispatcherTimer` 驱动（设计 30 FPS），本次未单独统计图表重绘次数。
+- 显示面板报告 239 Hz，实测 85–87 FPS 未达到面板刷新率，说明瓶颈在 WPF/ScottPlot 渲染路径；但已高于图表 30 FPS 设计目标，且 2654 点相对 1000 点无显著下降。
+- RTSS/Afterburner 备选失败：RTSS 7.3.5 启动后 OSD 未出现在 WPF 窗口，`RTSSSharedMemoryV2` 中无 SmartEdgeHMI 条目（只列出部分其他进程），说明 RTSS 未挂到此 WPF 呈现路径；因此改用进程内计数。
+- 原始数据：`%TEMP%\SmartEdgeHMI-hwtest\ui_fps_probe.csv`（每秒计数）、`ui_fps_summary_20261130.json`（三场景汇总）、`ui_fps_probe_live.png` / `ui_fps_probe_history.png` / `ui_fps_probe_history5000.png`（场景截图）；方法说明 `ui_fps_probe_method.txt`。均为本机临时证据，未入库。
