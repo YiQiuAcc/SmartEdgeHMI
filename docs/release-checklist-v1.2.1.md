@@ -10,7 +10,7 @@
 - [x] 版本号确定：**1.2.1**，与 Release Notes / tag 名一致
 - [x] 发布分支为 `main`，工作区干净（发布文档提交后复核）
 - [x] 包构建提交 `6f06a1b`；tag `v1.2.1` 指向发布文档提交。源码与二进制目录零差异用 `git diff 6f06a1b v1.2.1 -- SmartEdgeHMI/ SmartEdgeHMI.Watchdog/ Firmware/ Simulator/ .github/` 验证（输出为空）；`tools/README.md` 有文档更新，包内不含 `tools/`。
-- [ ] CI 在 tag 提交上全绿（推送后查询 `gh run list --commit $(git rev-parse v1.2.1) --limit 1`，结果回填本节）
+- [x] CI 在 tag 提交 `71c9e59` 上全绿：run [46452869491](https://github.com/YiQiuAcc/SmartEdgeHMI/actions/runs/46452869491)，workflow_dispatch @ `v1.2.1`，2m20s，Restore / Build / Test / Format 全部通过（2026-11-30）。注：首次 push 触发的 tag run 被后续 main 文档 push 取消（concurrency），非失败；已用 workflow_dispatch 在 tag 上补跑。
 
 ## 2. 构建与测试
 
@@ -66,16 +66,17 @@
 
 ## 10. 发布后 smoke 测试
 
-- [ ] 从 Release 页下载 `SmartEdgeHMI-1.2.1-win-x64.zip` → 校验 SHA256 → 解压到全新空目录 → 启动成功
-- [ ] 连接真机 COM4（或模拟器）：遥测入库、图表渲染、阈值下发 / 回读、LED 切换、报警触发与确认各验证 1 次
-- [ ] 断开 → 重连 1 次，日志无未观察异常
-- [ ] smoke 结果（时间 / 机器 / 结果）回填本节或 Release 说明
+- [x] 本地发布包 SHA256 校验 + 解压 + 启动（2026-11-30）：`dist/SmartEdgeHMI-1.2.1-win-x64.zip` SHA256 `df0f…d955c4` 与 `.sha256` 一致；解压到全新空目录 511 文件；启动后 1 s 内出现主窗口，退出码 0。**Release 页下载复核已完成（2026-12-01）**：从 v1.2.1 Release 下载 zip，SHA256 与资产 `.sha256` 一致，解压 511 文件，启动后连接 COM4，退出码 0。
+- [x] 连接真机 COM4：679 条遥测入库（23:43:17–23:54:43），图表渲染正常；阈值 60→30→60 °C，界面「设备阈值」回读 30.0 / 60.0；LED 亮/灭回读一致。
+- [x] 报警：阈值降到 10 °C 触发 `ThresholdExceeded` UNACK；恢复到 90 °C 后 RTN_UNACK；点「确认」→ NORMAL；`AlarmHistory` 记录 State=3、`ClearedAt` / `AcknowledgedAt` 均落库。
+- [x] 断开 → 重连 1 次：状态 `未连接` → `已连接 COM4`，轮询恢复；日志无未观察异常（唯一 WRN 为预期的「报警触发」）。
+- [x] 从 Release 页下载 `SmartEdgeHMI-1.2.1-win-x64.zip` → SHA256 `df0f…d955c4` 一致 → 解压 511 文件 → 启动成功（2026-12-01，`gh release download v1.2.1`）。
 
 ## 11. 责任人与签字
 
 | 角色 | 责任人 | 日期 | 结论 |
 | --- | --- | --- | --- |
-| 发布负责人（lead） | lead | 2026-11-30 | ☑ 通过　☐ 阻塞（本地门禁全绿；CI 与 §10 发布后动作待回填） |
+| 发布负责人（lead） | lead | 2026-11-30 | ☑ 通过　☐ 阻塞（本地门禁全绿；CI run 46452869491 通过；§10 本地包 smoke 完成，Release 页下载复核待发布后补做） |
 | 质量复核（ZCode） | ZCode | 2026-11-30 | ☑ 通过（文档口径、真机证据、包内容与哈希逐项核对）　☐ 阻塞 |
 
 ## 12. 历史检查表

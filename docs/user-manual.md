@@ -7,6 +7,8 @@
 
 Windows 工业边缘上位机：串口采集 + 实时曲线 + ISA-18.2 报警 + SQLite 存储。主程序 `SmartEdgeHMI.exe`，可选守护进程 `SmartEdgeHMI.Watchdog.exe`（同目录成对打包）。
 
+- 演示 GIF（2026-11-30 ~ 12-01 按 v1.2.1 重录）：[主界面](assets/modbus-connection.gif) · [LTTB 5000 点](assets/lttb-downsampling.gif) · [报警状态机](assets/isa18-alarm-state-machine.gif) · [中英切换](assets/i18n-switching.gif) · [设备控制](assets/v121-device-control.gif)
+
 ## 2. 安装与首次启动
 
 1. 便携 zip，解压即用，无需安装；发布为 self-contained（`--self-contained true`），目标机器不需要预装 .NET。空白目录解压直接启动已在本机验证。
@@ -38,6 +40,7 @@ Windows 工业边缘上位机：串口采集 + 实时曲线 + ISA-18.2 报警 + 
 - 报警判定在设备侧：设备上报错误码（如 302=阈值超限）才触发上位机报警，上位机不用阈值做本地比较；数据质量为 Bad 的帧不参与报警判定。
 - 「⚠️ 设备紧急复位 (Reset)」按钮下发复位指令（JSON Action=Reset；Modbus FC06 写复位寄存器）。模拟器与 v1.2.1 真机均已验证：真机复位后温度/湿度回到 25.0 / 45.0 起步、状态 1、LED 熄灭。
 - 「板载 LED」行显示设备回读状态（点亮/熄灭/未知）；「切换 LED」按钮下发开关指令（JSON Action=SetLed；Modbus FC06 写地址 4）。状态以设备回读为准：Modbus 轮询读取地址 0–4，JSON 遥测带 `led` 字段。模拟器端到端已实测；v1.2.1 真机 FC06 写/FC03 回读 4/4，物理 LED 目视确认一致（2026-11-30）。
+- 演示 GIF：[阈值回读与 LED 控制](assets/v121-device-control.gif)（真机 COM4：阈值 60→30→60 °C 回读、板载 LED 亮/灭）。
 
 ## 5. 报警处理
 

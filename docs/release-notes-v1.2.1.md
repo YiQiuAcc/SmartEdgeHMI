@@ -66,6 +66,17 @@
 
 完整记录与证据见 [2026-11-30 真机验收记录（归档）](archive/hardware-validation-2026-11-30.md)。30 天满负荷趋势查询仍约 **16 s**（v1.2.0 基准，未变，不可作为交互式操作），见 [性能基准 §10](performance-benchmarks.md)。
 
+### 4.4 发布包 smoke（2026-11-30）
+
+本地 `dist/SmartEdgeHMI-1.2.1-win-x64.zip`（SHA256 与 `.sha256` 一致）解压到全新空目录（511 文件），启动后连接真机 COM4：
+
+- 679 条遥测入库（23:43:17–23:54:43），图表渲染正常；
+- 阈值 60→30→60 °C，设备阈值回读 30.0 / 60.0；LED 亮/灭回读一致；
+- 报警 `ThresholdExceeded` UNACK → RTN_UNACK → 确认 → NORMAL，`ClearedAt` / `AcknowledgedAt` 落库；
+- 断开 → 重连恢复 `已连接 COM4`；退出码 0；日志无 ERR（唯一 WRN 为预期的「报警触发」）。
+
+Release 页下载复核已完成（2026-12-01）：从 v1.2.1 Release 下载 zip，SHA256 与资产 `.sha256` 一致，解压 511 文件，启动后连接 COM4。CI 在 tag 提交 `71c9e59` 上的 workflow_dispatch 补跑（run [46452869491](https://github.com/YiQiuAcc/SmartEdgeHMI/actions/runs/46452869491)）2m20s 全绿。演示 GIF（2026-11-30 ~ 12-01 重录）：[主界面](assets/modbus-connection.gif) · [LTTB 5000 点](assets/lttb-downsampling.gif) · [报警](assets/isa18-alarm-state-machine.gif) · [i18n](assets/i18n-switching.gif) · [设备控制](assets/v121-device-control.gif)。
+
 ## 5. 已知问题（含未执行项与环境限制）
 
 1. **V121-05 代码签名未执行**：2026-11-30 核查 `CurrentUser` / `LocalMachine` 均无 `CodeSigningCert`，两个 EXE 仍为 `NotSigned`；首次从下载的 zip 运行时可能触发 Windows「无法验证发布者」提示。正式分发前需有可信证书后补签。

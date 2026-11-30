@@ -41,8 +41,8 @@
     <th width="50%" align="center">ISA-18.2 报警状态机交互</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/assets/lttb-downsampling.gif" width="400" alt="LTTB 数据降采样"/></td>
-    <td align="center"><img src="docs/assets/isa18-alarm-state-machine.gif" width="400" alt="ISA-18.2 状态机"/></td>
+    <td align="center"><img src="docs/assets/lttb-downsampling.gif" width="400" alt="LTTB 数据降采样"/><br/><i>10 万条演示遥测 / 5000 点回看</i></td>
+    <td align="center"><img src="docs/assets/isa18-alarm-state-machine.gif" width="400" alt="ISA-18.2 状态机"/><br/><i>UNACK → RTN_UNACK → NORMAL</i></td>
   </tr>
   <tr>
     <td><b>突破性能瓶颈</b>：针对海量历史趋势，底层采用 LTTB 算法，将百万级采样点压缩至千点级（100 万点 → 1000 点单次实测 13.8 ms / 分配 7.87 KB，i7-12650H · Windows 11 · .NET 11 运行时；产品目标框架为 net8.0，LTTB 与 SQLite 写入两组已在 .NET 8.0.34 复测，差异 <7%，见<a href="docs/performance-benchmarks.md">性能基准</a>）；2026-11-30 实测 WPF 合成帧率 85–87 FPS（实时 / 历史 1000 点 / 2654 点），图表数据重绘仍按 33 ms（约 30 FPS）定时驱动，未单独统计重绘次数。</td>
@@ -53,14 +53,23 @@
     <th align="center">Watchdog 守护进程防护</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/assets/i18n-switching.gif" width="400" alt="国际化切换"/></td>
+    <td align="center"><img src="docs/assets/i18n-switching.gif" width="400" alt="国际化切换"/><br/><i>中 / 英实时切换</i></td>
     <td align="center"><img src="https://img.shields.io/badge/Daemon-Active-success?style=for-the-badge&logo=dependabot" width="150" style="margin:80px 0;"/><br/><i>(守护进程为纯后台运行)</i></td>
   </tr>
   <tr>
     <td><b>高度工程化</b>：基于 <code>MarkupExtension</code> 与 <code>ResourceDictionary</code> 实现零闪烁的动态语言切换，无需重启程序。</td>
     <td><b>高可用性保障</b>：主程序与守护进程通过命名管道 (Named Pipe) 维持心跳，实现崩溃秒级自愈与互斥锁 (Mutex) 防呆启动。</td>
   </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <b>v1.2.1 设备控制（阈值回读 / LED）</b><br/>
+      <img src="docs/assets/v121-device-control.gif" width="850" alt="阈值回读与 LED 控制"/>
+      <br/><i>真机 COM4：阈值 60→30→60 °C，界面「设备阈值」回读；板载 LED 亮/灭。</i>
+    </td>
+  </tr>
 </table>
+
+<p align="center"><i>界面 GIF 已于 2026-11-30 ~ 12-01 按 v1.2.1 重录；LTTB 场景使用 10 万条演示遥测。</i></p>
 
 <br/>
 
